@@ -1,5 +1,5 @@
 {
- "name": "muehle-foto-v1",
+ "name": "Mühle Foto V1",
  "beschreibung": "Fotoflug Mühle V1, 19 Fotos, Kamera immer auf die Mitte des Grundstücks: naher Ring mit 30 m Radius so tief wie möglich (16 bis 24 m), drei Standpunkte aus Südwesten mit der Sonne im Rücken, weiter Ring mit 62 m Radius auf 36 m für die Umgebung. Gegen DGT-LiDAR 2024 geprüft: überall mindestens 10 m über Bäumen und Dächern. Für den Nachmittag gerechnet (Sonne im Südwesten). Etwa 7 min.",
  "speed": 3,
  "rcLost": "continue",

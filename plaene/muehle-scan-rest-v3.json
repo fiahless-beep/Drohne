@@ -1,6 +1,6 @@
 {
- "name": "muehle-scan-rest-v3",
- "beschreibung": "Vermessungsflug Mühle, Rest V3 (22.11.2026, SD-Karte war voll): die westliche Hälfte des Rasters (44 Fotos auf 45 m) und beide schrägen Ringe (20 Fotos auf 50 m, 16 auf 32 m). Daraus entsteht das 3D-Modell für die späteren Film- und Fotopläne. Gegen DGT-LiDAR 2024 geprüft: überall mindestens 19 m über Bäumen und Dächern, auch auf dem Heimweg. Etwa 12 min, mit vollem Akku starten. Bei hohem Sonnenstand oder bedecktem Himmel fliegen, nicht in der Dämmerung.",
+ "name": "Mühle Vermessung Rest V3",
+ "beschreibung": "Vermessungsflug Mühle, Rest V3 (22.11.2026, SD-Karte war voll): die westliche Hälfte des Rasters (44 Fotos auf 45 m) und beide schrägen Ringe (20 Fotos auf 50 m, 16 auf 32 m). Daraus entsteht das 3D-Modell für die späteren Film- und Fotopläne. Gegen DGT-LiDAR 2024 geprüft: überall mindestens 19 m über Bäumen und Dächern, auch auf dem Heimweg. Etwa 12 min, mit vollem Akku starten. Hinderniserkennung für diesen Planflug aus (Fehlalarme bei tiefer Sonne am 22.11.2026). Spätestens 16:15 Uhr starten, nicht in der Dämmerung.",
  "speed": 5.0,
  "rcLost": "continue",
  "transitHoehe": 50.0,
