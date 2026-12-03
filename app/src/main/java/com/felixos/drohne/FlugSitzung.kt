@@ -887,7 +887,7 @@ object FlugSitzung : Aktionen {
         val guard = FlightGuard.alert
         // Im Schweben und im Handflug kehrt kein Wächter um (FlightGuard arbeitet nur, solange ein Plan läuft): wenigstens sagen.
         val heimweg = if (s.connected && s.flying && !running && !s.landing && st != WaypointMissionExecuteState.RETURN_TO_START_POINT && home != null && here != null && loc != null)
-            Budget.heimwegProzent(Geo.distance(home, here), loc.altitude, MissionController.rthHeightM) else null
+            Budget.heimwegProzent(Geo.distance(home, here), loc.altitude, MissionController.rthHeightM, s.windMs, s.windWarning) else null
         saetze(m, home)
         val warnung = when {
             s.registerError != null -> CockpitZustand.Warnung("SDK ERROR", s.registerError)
@@ -937,7 +937,12 @@ object FlugSitzung : Aktionen {
             hoeheM = loc?.altitude,
             tempoMs = if (loc != null) speedMs else null,
             akkuProzent = b,
-            akkuStufe = when { b == null -> CockpitZustand.Stufe.UNBEKANNT; b < 25 -> CockpitZustand.Stufe.NIEDRIG; b < 40 -> CockpitZustand.Stufe.WARNUNG; else -> CockpitZustand.Stufe.OK },
+            // Felix 3.12.2026: keine Warnung bei festen 39 %. Gemessen wird am Heimweg von hier (Entfernung, Höhe, Wind) samt Reserve;
+            // am Boden und ohne Position zählt nur die Reserve. Nah am Start bleibt der Akku bis kurz vor die Reserve „OK“.
+            akkuStufe = if (b == null) CockpitZustand.Stufe.UNBEKANNT else {
+                val bedarf = if (s.flying && home != null && here != null && loc != null) Budget.heimwegProzent(Geo.distance(home, here), loc.altitude, MissionController.rthHeightM, s.windMs, s.windWarning) else Budget.RESERVE_PERCENT + 5
+                when (Budget.akkuStufe(b, bedarf)) { 2 -> CockpitZustand.Stufe.NIEDRIG; 1 -> CockpitZustand.Stufe.WARNUNG; else -> CockpitZustand.Stufe.OK }
+            },
             restMin = b?.let { Math.round(it * Budget.MINUTES_PER_FULL_BATTERY / 100.0).toInt() },
             kursGrad = s.headingDeg,
             distanzHeimM = if (home != null && here != null) Geo.distance(home, here).toInt() else null,

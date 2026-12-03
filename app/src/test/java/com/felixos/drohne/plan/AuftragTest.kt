@@ -166,4 +166,17 @@ class AuftragTest {
         // 800 m bei 8 m/s = 100 s, dazu Steigen, Abstieg, Landung: gut 2,5 min von 25 = rund 10 % plus Reserve
         assertEquals((Budget.RESERVE_PERCENT + 10).toDouble(), weit.toDouble(), 3.0)
     }
+
+    @Test fun akkuStufeHaengtAmHeimwegNichtAnFestenProzenten() {
+        // Nah am Start, 30 m hoch, kein Wind: 39 % sind gut (Felix 3.12.2026).
+        val nah = Budget.heimwegProzent(60.0, 30.0, 30.0)
+        assertEquals(0, Budget.akkuStufe(39, nah))
+        assertEquals(2, Budget.akkuStufe(nah + 2, nah))
+        // Derselbe Akku 900 m weit weg bei starkem Wind: jetzt zurück.
+        val weit = Budget.heimwegProzent(900.0, 30.0, 30.0, windMs = 6.0)
+        assertTrue(weit > Budget.heimwegProzent(900.0, 30.0, 30.0))
+        assertEquals(2, Budget.akkuStufe(39, weit))
+        // Wind bremst nie unter 2 m/s und beschleunigt nie.
+        assertEquals(2.0, Budget.heimTempo(20.0, null), 0.0); assertEquals(8.0, Budget.heimTempo(null, 0), 0.0); assertEquals(4.0, Budget.heimTempo(null, 1), 0.0)
+    }
 }

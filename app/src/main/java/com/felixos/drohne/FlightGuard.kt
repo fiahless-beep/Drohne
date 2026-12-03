@@ -112,7 +112,7 @@ object FlightGuard {
         val home = MissionController.preparedHome ?: return
         val have = s.batteryPercent ?: return
         val rth = MissionController.rthHeightM
-        val need = Budget.heimwegProzent(Geo.distance(p, home), alt, rth)
+        val need = Budget.heimwegProzent(Geo.distance(p, home), alt, rth, s.windMs, s.windWarning)
         if (have > need) return
         batteryTripped = true
         val balcony = (m.startAboveGroundM ?: 0.0) > 0.1 || MissionController.startAboveGroundM > 0.1

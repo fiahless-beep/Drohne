@@ -59,8 +59,25 @@ object Budget {
      * Was der Heimweg von hier kostet, in Prozent samt Reserve: Steigen auf Rückkehrhöhe, Strecke, Abstieg, Landung.
      * Dieselbe Rechnung wie die Akku-Umkehr im Planflug (FlightGuard).
      */
-    fun heimwegProzent(distM: Double, hoeheM: Double, rueckkehrHoeheM: Double): Int {
-        val sec = distM / 8.0 + kotlin.math.max(0.0, rueckkehrHoeheM - hoeheM) / 3.0 + kotlin.math.max(hoeheM, rueckkehrHoeheM) / 2.0 + 20
+    fun heimwegProzent(distM: Double, hoeheM: Double, rueckkehrHoeheM: Double, windMs: Double? = null, windStufe: Int? = null): Int {
+        val sec = distM / heimTempo(windMs, windStufe) + kotlin.math.max(0.0, rueckkehrHoeheM - hoeheM) / 3.0 + kotlin.math.max(hoeheM, rueckkehrHoeheM) / 2.0 + 20
         return ceil(sec / 60 / MINUTES_PER_FULL_BATTERY * 100).toInt() + RESERVE_PERCENT
+    }
+
+    /**
+     * Tempo über Grund auf dem Heimweg (Felix 3.12.2026: Umkehr „nach der Entfernung und dem Wind ausrechnen“). Die Richtung des
+     * Winds ist am Gerät nicht gegengeprüft, darum gilt er immer als Gegenwind: 8 m/s minus Wind, nie unter 2 m/s. Ohne Messwert
+     * zählt die Windwarnung der Drohne (1 = mäßig, 2 = stark).
+     */
+    fun heimTempo(windMs: Double?, windStufe: Int?): Double {
+        val wind = windMs ?: when (windStufe) { 1 -> 4.0; 2 -> 6.0; else -> 0.0 }
+        return (CRUISE_MS - wind.coerceAtLeast(0.0)).coerceAtLeast(2.0)
+    }
+
+    /** Stufen der Akku-Anzeige, gemessen am Heimweg von hier statt an festen Prozenten: 0 = gut, 1 = bald umkehren, 2 = jetzt zurück. */
+    fun akkuStufe(habenProzent: Int, heimwegProzent: Int): Int = when {
+        habenProzent <= heimwegProzent + 3 -> 2
+        habenProzent <= heimwegProzent + 10 -> 1
+        else -> 0
     }
 }
