@@ -629,7 +629,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showDataMenu() = menu("Data", listOf(
-        "Fetch photos and upload" to { FlightReport.collectAndUpload(applicationContext) },
+        "Fetch photos and upload" to {
+            android.widget.Toast.makeText(this, if (FlightReport.token(this) == null) "No GitHub token: photos are fetched to the phone only, nothing is sent." else "Fetching photos from the drone, then uploading …", android.widget.Toast.LENGTH_LONG).show()
+            FlightReport.collectAndUpload(applicationContext) },
         "Save flight records (SDK logs to the repo)" to {
             android.widget.Toast.makeText(this, "Looking for flight records and uploading …", android.widget.Toast.LENGTH_SHORT).show()
             FlightReport.uploadFlightRecords(applicationContext) { n -> runOnUiThread {

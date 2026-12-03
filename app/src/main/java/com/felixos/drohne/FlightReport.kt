@@ -215,11 +215,9 @@ object FlightReport {
                 await("Kameramodus Wiedergabe") { cb -> mm.enable(cb) }
                 try {
                     DroneManager.log("Hole Fotoliste von der Drohne ($where) …")
-                    await("Fotoliste") { cb ->
-                        mm.pullMediaFileListFromCamera(PullMediaFileListParam.Builder()
-                            .filter(MediaFileFilter.PHOTO).count(300).mediaFileIndex(-1).build(), cb)
-                    }
-                    val all = mm.mediaFileListData?.data ?: emptyList()
+                    var all = liste(mm, MediaFileFilter.PHOTO, 300)
+                    // 3.12.: nach 80 Vermessungsfotos meldete die Liste 0. Zweiter Versuch ohne Filter und ohne Obergrenze.
+                    if (all.isEmpty()) { DroneManager.log("Fotoliste ($where) leer, zweiter Versuch ohne Filter …"); all = liste(mm, MediaFileFilter.ALL, -1).filter { it.fileName.endsWith(".jpg", true) || it.fileName.endsWith(".jpeg", true) || it.fileName.endsWith(".dng", true) } }
                     // Ohne Flug in dieser Sitzung (App neu gestartet, Knopf von Hand): alles aus den drei Stunden vor dem
                     // neuesten Foto, gemessen an der Uhr der Drohne. Das ist der letzte Flugtag, nicht nur fünf Bilder.
                     val neuestes = all.filter { it.isValid }.maxOfOrNull { fileTimeMs(it) } ?: 0L
@@ -234,6 +232,25 @@ object FlightReport {
             } catch (t: Throwable) { DroneManager.log("Fotoliste ($where): ${t.message}") }
         }
         return emptyList()
+    }
+
+    /**
+     * Dateiliste der Kamera holen. Die Rückmeldung des Abrufs kommt, sobald er angenommen ist; gefüllt ist die Liste erst,
+     * wenn ihr Zustand UP_TO_DATE meldet (3.12.2026: sofort gelesen war sie leer). Darum bis zu 60 s darauf warten.
+     */
+    private fun liste(mm: dji.v5.manager.interfaces.IMediaManager, filter: MediaFileFilter, count: Int): List<MediaFile> {
+        await("Fotoliste") { cb -> mm.pullMediaFileListFromCamera(PullMediaFileListParam.Builder().filter(filter).count(count).mediaFileIndex(-1).build(), cb) }
+        val ende = System.currentTimeMillis() + 60_000
+        var gesehen = false
+        while (System.currentTimeMillis() < ende) {
+            val st = mm.mediaFileListState
+            if (st == dji.v5.manager.datacenter.media.MediaFileListState.UPDATING) gesehen = true
+            val n = mm.mediaFileListData?.data?.size ?: 0
+            if (st == dji.v5.manager.datacenter.media.MediaFileListState.UP_TO_DATE && (n > 0 || gesehen || System.currentTimeMillis() > ende - 52_000)) break
+            Thread.sleep(250)
+        }
+        DroneManager.log("Fotoliste: Zustand ${mm.mediaFileListState}, Einträge ${mm.mediaFileListData?.data?.size ?: 0}")
+        return mm.mediaFileListData?.data?.toList() ?: emptyList()
     }
 
     /** Speicherzustand der Kamera ins Protokoll: welcher Speicher aktiv ist, ob die Karte steckt, wie viele Fotos noch passen (Differenz vor/nach dem Flug = gemachte Fotos). */
