@@ -4,6 +4,7 @@ Kleiner Server zwischen der App und Claude. Er hält den Claude-Schlüssel, erke
 
 - `POST /v1/messages` mit `Authorization: Bearer <Supabase-Token>` und `x-skytac-kind: ask | explain | check | spot | edit | plan`. Der Rumpf ist derselbe wie für die Claude Messages API; Modell und Antwortlänge setzt der Server.
 - `GET /v1/me` gibt Guthaben und Stufe.
+- `PUT /v1/files/fluege/<flug>/<datei>` nimmt Flugdateien des angemeldeten Nutzers an (jpg, txt, json, zip, höchstens 6 MB) und legt sie im privaten Speicher `skytac-fluege` unter `<Nutzer>/…` ab. Vorher `sql/002_flugdateien.sql` einspielen.
 - `GET /health`.
 
 Preise in Credits und alle Grenzen stehen in `src/policy.mjs`. Abgebucht wird vor der Anfrage, bei einem Fehler von Claude wird zurückgebucht.

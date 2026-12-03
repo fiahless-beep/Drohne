@@ -25,6 +25,7 @@ function world({ credits = 5, claude = { status: 200, body: { content: [{ type: 
     }
     if (u.endsWith('/rpc/skytac_refund')) { state.credits += JSON.parse(init.body).p_cost; return json(200, state.credits); }
     if (u.endsWith('/rpc/skytac_account')) return json(200, { credits: state.credits, plan: 'free' });
+    if (u.includes('/storage/v1/object/')) return json(state.storageFails ? 500 : 200, { Key: 'k' });
     if (u === 'https://api.anthropic.com/v1/messages') { if (claude.throw) throw new Error('netz'); return json(claude.status, claude.body); }
     throw new Error('unerwartet ' + u);
   };
@@ -120,4 +121,34 @@ test('Anmeldung: Passwort und Google', async () => {
     assert.match(r.headers.get('location'), /^https:\/\/sb\.test\/auth\/v1\/authorize\?provider=google&redirect_to=skytac%3A%2F%2Fauth&code_challenge=A{43}&code_challenge_method=s256$/);
     assert.equal((await fetch(`http://127.0.0.1:${srv.address().port}/v1/auth/oauth/google?challenge=x`, { redirect: 'manual' })).status, 400);
   } finally { srv.close(); }
+});
+
+test('Flugdatei: angemeldet wird sie unter dem Nutzer abgelegt', async () => {
+  const w = world();
+  const r = await call(makeApp(cfg, w.f), '/v1/files/fluege/2026-12-03_12-00_muehle-film-v3/DJI_0001.JPG', { method: 'PUT', headers: { authorization: 'Bearer good' }, body: Buffer.from('bild') });
+  assert.equal(r.status, 200); assert.equal(r.json.bytes, 4);
+  const c = w.calls.find(x => x.u.includes('/storage/'));
+  assert.equal(c.u, 'https://sb.test/storage/v1/object/skytac-fluege/user-1/fluege/2026-12-03_12-00_muehle-film-v3/DJI_0001.JPG');
+  assert.equal(c.init.headers['content-type'], 'image/jpeg'); assert.equal(c.init.headers['x-upsert'], 'true');
+});
+test('Flugdatei: ohne Anmeldung, mit fremdem Pfad oder falscher Endung abgelehnt, nichts gespeichert', async () => {
+  for (const [path, headers, status] of [
+    ['/v1/files/fluege/a/b.jpg', {}, 401],
+    ['/v1/files/fluege/..%2F..%2Fx/b.jpg', { authorization: 'Bearer good' }, 400],
+    ['/v1/files/anders/a/b.jpg', { authorization: 'Bearer good' }, 400],
+    ['/v1/files/fluege/a/b.apk', { authorization: 'Bearer good' }, 400],
+    ['/v1/files/fluege/b.jpg%00', { authorization: 'Bearer good' }, 400],
+  ]) {
+    const w = world();
+    const r = await call(makeApp(cfg, w.f), path, { method: 'PUT', headers, body: Buffer.from('x') });
+    assert.equal(r.status, status, path); assert.ok(!w.calls.some(x => x.u.includes('/storage/')), path);
+  }
+});
+test('Flugdatei: zu groß wird abgelehnt, Speicherfehler wird gemeldet', async () => {
+  const w = world();
+  const big = await call(makeApp({ ...cfg, FILE_MAX_BYTES: 10 }, w.f), '/v1/files/fluege/a/b.txt', { method: 'PUT', headers: { authorization: 'Bearer good' }, body: Buffer.alloc(11) });
+  assert.equal(big.status, 413);
+  w.state.storageFails = true;
+  const r = await call(makeApp(cfg, w.f), '/v1/files/fluege/a/b.txt', { method: 'PUT', headers: { authorization: 'Bearer good' }, body: Buffer.from('x') });
+  assert.equal(r.status, 502);
 });

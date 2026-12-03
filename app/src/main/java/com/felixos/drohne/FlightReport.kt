@@ -98,9 +98,9 @@ object FlightReport {
             try {
                 val photos = downloadPhotos(dir)
                 DroneManager.log("Fotos geladen: ${photos.size}")
-                val token = token(c)
+                val token = uploadKey(c)
                 if (token == null) {
-                    DroneManager.log("Kein GitHub-Token: Dateien bleiben auf dem Handy (${dir.absolutePath})")
+                    DroneManager.log("Nicht angemeldet: Dateien bleiben auf dem Handy (${dir.absolutePath})")
                 } else {
                     // Fotos verkleinert hochladen (rund 2000 Pixel, Ort und Zeit bleiben in der Datei): 80 Vermessungsfotos sind
                     // so in Minuten oben statt in einer Stunde. Die Originale bleiben auf der Drohne und auf dem Handy.
@@ -111,7 +111,7 @@ object FlightReport {
                         if (uploadFile(token, "fluege/${dir.name}/${f.name}", f)) n++
                         if ((i + 1) % 10 == 0) DroneManager.log("Hochgeladen: ${i + 1} von ${files.size} …")
                     }
-                    DroneManager.log("Hochgeladen: $n von ${files.size} Dateien → github.com/$OWNER/$REPO/tree/main/fluege/${dir.name}")
+                    DroneManager.log("Hochgeladen: $n von ${files.size} Dateien → ${if (token == KONTO) "Skytac-Konto" else "github.com/$OWNER/$REPO/tree/main"}/fluege/${dir.name}")
                     ok = n == files.size
                 }
             } catch (t: Throwable) {
@@ -130,7 +130,7 @@ object FlightReport {
      */
     fun uploadFlightRecords(c: Context, onDone: (Int) -> Unit = {}) {
         if (busy) { DroneManager.log("Aufzeichnungen: Upload läuft schon"); return }
-        val token = token(c) ?: run { DroneManager.log("Kein GitHub-Token (Mehr … → GitHub-Token eintragen)"); onDone(-1); return }
+        val token = uploadKey(c) ?: run { DroneManager.log("Nicht angemeldet: Skytac-Konto fehlt (Set → Data → Skytac account)"); onDone(-1); return }
         busy = true
         Thread {
             var n = 0
@@ -170,7 +170,7 @@ object FlightReport {
 
     /** Einen Text (z. B. Selbsttest) als Datei ins Repo laden; onDone(true) bei Erfolg, null-Token → false. */
     fun uploadText(c: Context, path: String, text: String, onDone: (Boolean) -> Unit) {
-        val token = token(c) ?: run { DroneManager.log("Kein GitHub-Token (Mehr … → GitHub-Token eintragen)"); onDone(false); return }
+        val token = uploadKey(c) ?: run { DroneManager.log("Nicht angemeldet: Skytac-Konto fehlt (Set → Data → Skytac account)"); onDone(false); return }
         Thread {
             val ok = try {
                 val f = File(c.cacheDir, File(path).name).apply { writeText(text) }
@@ -315,7 +315,31 @@ object FlightReport {
     private val SHA = Regex("\"sha\"\\s*:\\s*\"([0-9a-f]+)\"")
 
     /** Eine Datei per GitHub-Contents-API anlegen oder ersetzen. [quiet]: Fehler nicht ins Protokoll (Live-Draht meldet selbst). */
+    /** Marke statt eines GitHub-Tokens: hochladen über das Skytac-Konto (3.12.2026, Felix: ohne GitHub-Token). */
+    const val KONTO = "skytac-konto"
+
+    /** Womit hochgeladen wird: GitHub-Token, wenn eingetragen, sonst das Skytac-Konto, sonst null. Fragt kein Netz. */
+    fun uploadKey(c: Context): String? = token(c) ?: if (Konto.angemeldet) KONTO else null
+
+    /** Über den Skytac-Server in den privaten Speicher des Kontos. Namen ohne Sonderzeichen, höchstens 6 MB je Datei. */
+    private fun uploadKonto(path: String, f: File, quiet: Boolean): Boolean {
+        val access = Konto.token() ?: run { if (!quiet) DroneManager.log("Upload: Skytac sign-in expired, sign in again (Set → Data → Skytac account)"); return false }
+        val sauber = path.split("/").joinToString("/") { it.replace(Regex("[^A-Za-z0-9._-]"), "_").trimStart('.', '_', '-').take(80).ifBlank { "x" } }
+        return try {
+            val conn = URL("${Konto.SERVER}/v1/files/$sauber").openConnection() as HttpURLConnection
+            conn.requestMethod = "PUT"; conn.doOutput = true; conn.connectTimeout = 30_000; conn.readTimeout = 120_000
+            conn.setRequestProperty("Authorization", "Bearer $access")
+            conn.setFixedLengthStreamingMode(f.length())
+            conn.outputStream.use { o -> f.inputStream().use { it.copyTo(o) } }
+            val code = conn.responseCode
+            if (code !in 200..299 && !quiet) DroneManager.log("Upload $sauber fehlgeschlagen: HTTP $code ${try { conn.errorStream?.bufferedReader()?.readText()?.take(160) } catch (_: Throwable) { "" }}")
+            conn.disconnect()
+            code in 200..299
+        } catch (t: Throwable) { if (!quiet) DroneManager.log("Upload $sauber fehlgeschlagen: ${t.javaClass.simpleName}"); false }
+    }
+
     internal fun uploadFile(token: String, path: String, f: File, quiet: Boolean = false): Boolean {
+        if (token == KONTO) return uploadKonto(path, f, quiet)
         val url = URL("https://api.github.com/repos/$OWNER/$REPO/contents/${path.split("/").joinToString("/") { java.net.URLEncoder.encode(it, "UTF-8").replace("+", "%20") }}")
         fun fetchSha(): String? = try {
             (url.openConnection() as HttpURLConnection).run {

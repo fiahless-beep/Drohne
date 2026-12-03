@@ -630,12 +630,12 @@ class MainActivity : AppCompatActivity() {
 
     private fun showDataMenu() = menu("Data", listOf(
         "Fetch photos and upload" to {
-            android.widget.Toast.makeText(this, if (FlightReport.token(this) == null) "No GitHub token: photos are fetched to the phone only, nothing is sent." else "Fetching photos from the drone, then uploading …", android.widget.Toast.LENGTH_LONG).show()
+            android.widget.Toast.makeText(this, if (FlightReport.uploadKey(this) == null) "Not signed in: photos are fetched to the phone only, nothing is sent." else "Fetching photos from the drone, then uploading …", android.widget.Toast.LENGTH_LONG).show()
             FlightReport.collectAndUpload(applicationContext) },
         "Save flight records (SDK logs to the repo)" to {
             android.widget.Toast.makeText(this, "Looking for flight records and uploading …", android.widget.Toast.LENGTH_SHORT).show()
             FlightReport.uploadFlightRecords(applicationContext) { n -> runOnUiThread {
-                info("Flight records", when { n < 0 -> "No GitHub token entered (Settings → Data → GitHub token)."; n == 0 -> "Nothing new, all records were already in the repo."; else -> "$n record(s) uploaded. Claude can read them now." })
+                info("Flight records", when { n < 0 -> "Not signed in (Set → Data → Skytac account)."; n == 0 -> "Nothing new, all records were already in the repo."; else -> "$n record(s) uploaded. Claude can read them now." })
             } } },
         "Live link: send the log to Claude by itself (${if (LiveLink.enabled) "on" else "OFF"})" to { LiveLink.setEnabled(this, !LiveLink.enabled) },
         "Flight stills: a still every 4 s in flight, sent to Claude (${if (FrameShots.enabled) "on" else "OFF"})" to { FrameShots.setEnabled(this, !FrameShots.enabled) },

@@ -106,7 +106,7 @@ object LiveLink {
             try { f.appendText(SimpleDateFormat("HH:mm:ss", Locale.GERMANY).format(Date(now)) + "  " + statusLine(s, now) + "\n") } catch (_: Throwable) {}
         }
         if (!enabled) return
-        val token = FlightReport.token(app) ?: run {
+        val token = FlightReport.uploadKey(app) ?: run {
             // 15.11.: Token war nach einer Neuinstallation weg, niemand merkte es, Claude sah den ganzen Tag nichts.
             if (!warnedNoToken || (s.flying && !warnedNoTokenFlight)) {
                 warnedNoToken = true; if (s.flying) warnedNoTokenFlight = true

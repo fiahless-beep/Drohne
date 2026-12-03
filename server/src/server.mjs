@@ -153,6 +153,31 @@ export function makeApp(cfg, fetchImpl = fetch) {
     send(res, 200, s);
   }
 
+  // Flugdateien (Protokolle, verkleinerte Fotos, Standbilder) vom Handy annehmen: ohne GitHub-Token, nur mit dem Skytac-Konto.
+  // Ablage im privaten Supabase-Speicher unter <Nutzer>/<Pfad>; niemand außer dem Server liest dort.
+  const allowFiles = makeLimiter(Number(cfg.FILES_PER_MIN || 240));
+  const SEG = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/;
+  const TYPES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', txt: 'text/plain; charset=utf-8', json: 'application/json', zip: 'application/zip' };
+  async function files(req, res, pfad) {
+    const user = await userOf(req);
+    if (!allowFiles(user)) throw new Refusal(429, 'rate', 'Too many uploads. Try again in a moment.');
+    let segs; try { segs = pfad.split('/').map(decodeURIComponent); } catch { throw new Refusal(400, 'path', 'File path is not valid.'); }
+    const ext = (/\.([A-Za-z0-9]+)$/.exec(segs.at(-1) || '')?.[1] || '').toLowerCase();
+    if (segs.length < 2 || segs.length > 5 || segs[0] !== 'fluege' || !segs.every(x => SEG.test(x) && !x.includes('..')) || !Object.hasOwn(TYPES, ext))
+      throw new Refusal(400, 'path', 'File path is not valid.');
+    const body = await readBody(req, Number(cfg.FILE_MAX_BYTES || 6_000_000));
+    if (!body.length) throw new Refusal(400, 'empty', 'File is empty.');
+    const bucket = cfg.FILES_BUCKET || 'skytac-fluege';
+    let r;
+    try {
+      r = await fetchImpl(`${cfg.SUPABASE_URL}/storage/v1/object/${bucket}/${user}/${segs.join('/')}`, { method: 'POST',
+        headers: { apikey: cfg.SUPABASE_SERVICE_KEY, authorization: `Bearer ${cfg.SUPABASE_SERVICE_KEY}`, 'content-type': TYPES[ext], 'x-upsert': 'true' },
+        body, signal: AbortSignal.timeout(60_000) });
+    } catch { throw new Refusal(504, 'storage', 'File could not be stored. Try again.'); }
+    if (!r.ok) throw new Refusal(502, 'storage', 'File could not be stored. Try again.');
+    send(res, 200, { stored: true, bytes: body.length });
+  }
+
   async function me(req, res) {
     const user = await userOf(req);
     const r = await rpc('skytac_account', { p_user: user, p_start: Number(cfg.START_CREDITS || 40) });
@@ -174,6 +199,7 @@ export function makeApp(cfg, fetchImpl = fetch) {
       }
       const a = /^\/v1\/auth\/(start|verify|refresh|signup|password|exchange)$/.exec(url.pathname);
       if (req.method === 'POST' && a) return await auth(req, res, a[1]);
+      if (req.method === 'PUT' && url.pathname.startsWith('/v1/files/')) return await files(req, res, url.pathname.slice('/v1/files/'.length));
       if (req.method === 'POST' && url.pathname === '/v1/messages') return await messages(req, res);
       send(res, 404, { error: { type: 'not_found', message: 'Not found.' } });
     } catch (e) {
