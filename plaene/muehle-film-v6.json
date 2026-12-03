@@ -1,0 +1,143 @@
+{
+ "name": "Muehle Film V6",
+ "beschreibung": "Drei weitere Kamerafahrten für den Rest des Akkus. 0 Spirale: um das Grundstück herum nach außen und oben, von Südosten über Süden nach Westen. 1 Anflug Fluss: vom Westhang über den Fluss auf das Haus zu. 2 Ueberflug: über Haus und Pool nach Osten, Blick nach vorn unten, dahinter Mühle und Felder. Gegen DGT-LiDAR 2024 geprüft: überall mindestens 10 m über Boden, Bäumen und Dächern. Hinderniserkennung für diesen Flug aus (Felix 3.12.), Drohne im Blick behalten. Nur bei Tageslicht.",
+ "speed": 4,
+ "rcLost": "goHome",
+ "transitHoehe": 30,
+ "hinderniserkennung": "aus",
+ "start": {
+  "lat": 38.901381,
+  "lon": -9.388113
+ },
+ "ziel": {
+  "lat": 38.90159,
+  "lon": -9.388573,
+  "h": 0
+ },
+ "waypoints": [
+  {
+   "lat": 38.901344,
+   "lon": -9.387992,
+   "h": 24.6,
+   "photo": false,
+   "yaw": 315,
+   "pitch": -28,
+   "video": "start",
+   "hover": 2
+  },
+  {
+   "lat": 38.901175,
+   "lon": -9.388197,
+   "h": 28.3,
+   "photo": false,
+   "yaw": 342,
+   "pitch": -28
+  },
+  {
+   "lat": 38.901094,
+   "lon": -9.388516,
+   "h": 32.0,
+   "photo": false,
+   "yaw": 9,
+   "pitch": -28
+  },
+  {
+   "lat": 38.901146,
+   "lon": -9.388882,
+   "h": 35.8,
+   "photo": false,
+   "yaw": 36,
+   "pitch": -28
+  },
+  {
+   "lat": 38.901344,
+   "lon": -9.389203,
+   "h": 39.5,
+   "photo": false,
+   "yaw": 63,
+   "pitch": -28
+  },
+  {
+   "lat": 38.901662,
+   "lon": -9.389382,
+   "h": 43.2,
+   "photo": false,
+   "yaw": 90,
+   "pitch": -28,
+   "video": "stop",
+   "hover": 1
+  },
+  {
+   "lat": 38.901637,
+   "lon": -9.390304,
+   "h": 41.9,
+   "photo": false,
+   "yaw": 92,
+   "pitch": -17,
+   "video": "start",
+   "hover": 2
+  },
+  {
+   "lat": 38.901627,
+   "lon": -9.389935,
+   "h": 32.1,
+   "photo": false,
+   "yaw": 92,
+   "pitch": -17
+  },
+  {
+   "lat": 38.901617,
+   "lon": -9.389554,
+   "h": 22.0,
+   "photo": false,
+   "yaw": 92,
+   "pitch": -17
+  },
+  {
+   "lat": 38.901606,
+   "lon": -9.389173,
+   "h": 11.9,
+   "photo": false,
+   "yaw": 92,
+   "pitch": -17,
+   "video": "stop",
+   "hover": 1
+  },
+  {
+   "lat": 38.901599,
+   "lon": -9.389024,
+   "h": 16,
+   "photo": false,
+   "yaw": 82,
+   "pitch": -38,
+   "video": "start",
+   "hover": 2
+  },
+  {
+   "lat": 38.901626,
+   "lon": -9.388573,
+   "h": 27,
+   "photo": false,
+   "yaw": 82,
+   "pitch": -38
+  },
+  {
+   "lat": 38.90168,
+   "lon": -9.388135,
+   "h": 30,
+   "photo": false,
+   "yaw": 82,
+   "pitch": -38
+  },
+  {
+   "lat": 38.901752,
+   "lon": -9.387615,
+   "h": 32,
+   "photo": false,
+   "yaw": 82,
+   "pitch": -38,
+   "video": "stop",
+   "hover": 1
+  }
+ ]
+}
