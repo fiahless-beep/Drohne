@@ -514,7 +514,28 @@ object FlugSitzung : Aktionen {
         anzeige?.planUebernommen(vorschau = false)
         melden()
     }
-    fun zustandGeaendert() = aufUi { melden() }
+    fun zustandGeaendert() = aufUi { heimAbgleich(); melden() }
+
+    /**
+     * Felix 3.12.2026: Nach dem Akkutausch setzte die Drohne ihren Startpunkt erst, als der Plan schon geladen war; die Prüfliste
+     * verlangte „reload the plan“. Jetzt bereitet die App den Plan von selbst neu vor und lädt ihn hoch, sobald am Boden ein
+     * Startpunkt gemeldet wird, zu dem der Plan nicht passt. Je Startpunkt nur ein Versuch; alle Prüfungen laufen wie beim Laden.
+     */
+    private var planBeschreibung = ""
+    private var heimVersuch: LatLon? = null
+    private fun heimAbgleich() {
+        val m = mission ?: return
+        val s = DroneManager.state
+        if (!s.connected || s.flying || MissionController.executing || uploading || m.name.startsWith("beispiel") || m.startFromCurrent) return
+        val h = s.home?.takeIf { it.latitude != null && it.latitude != 0.0 } ?: return
+        val home = LatLon(h.latitude, h.longitude)
+        val ph = MissionController.preparedHome
+        if (ph != null && Geo.distance(home, ph) <= 30) return
+        if (heimVersuch?.let { Geo.distance(it, home) < 2 } == true) return
+        heimVersuch = home
+        DroneManager.log("Neuer Startpunkt: Plan „${m.name}“ wird von selbst neu vorbereitet und hochgeladen")
+        useMission(m, planBeschreibung)
+    }
     fun hinweis(text: String) = aufUi { anzeige?.hinweis(text) }
 
     // Sätze für den Plan-Check, einmal je übernommenem Plan gerechnet (Akkus.teilen ist für zehnmal je Sekunde zu teuer).
@@ -606,6 +627,7 @@ object FlugSitzung : Aktionen {
         }
         mission = m
         missionText = text
+        planBeschreibung = beschreibung
         val problems = listOf(MissionController.conflicts.size to "Building guard", MissionController.terrainConflicts.size to "Surface guard").filter { it.first > 0 }
         val guardNote = if (problems.isEmpty()) "Guards: route clear." else problems.joinToString(", ") { "${it.second}: ${it.first} conflict(s)" } + ", see the check list."
         setPlanCard("Plan “${m.name}” – uploading …", text + "\n\n" + guardNote)
