@@ -109,7 +109,7 @@ internal class SystemSchirm(private val stil: Stil, wurzel: FrameLayout, private
         val schwebt = z.phase == CockpitZustand.Phase.PAUSIERT
         when { !da -> draufsicht.status.setze(Ton.AUS, "–"); schwebt -> draufsicht.status.setze(Ton.NEUTRAL, z.phaseText, Zeichen.Art.PAUSE); else -> draufsicht.status.setze(Ton.OK, z.phaseText) }
         val se = d(z.sensoren)
-        draht.setze(if (se == null) null else z.sensorenOk, if (se == null) "SENS –" else if (z.sensorenOk) "SENS ON" else "! SENS " + se.uppercase(Locale.US))
+        draht.setze(if (se == null) null else z.sensorenOk, if (se == null) "SENS –" else if (se == "off for plan") "SENS OFF FOR PLAN" else if (z.sensorenOk) "SENS ON" else "! SENS " + se.uppercase(Locale.US))
         kurve.setze(hoehen, da)
         verlaufJetzt.zeige(d(z.hoeheM)?.let { "${Math.round(it)} m" } ?: "–")
 

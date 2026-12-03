@@ -891,8 +891,8 @@ object FlugSitzung : Aktionen {
             satelliten = s.satellites,
             gpsOk = (s.satellites ?: 0) >= Preflight.MIN_SATELLITES && home != null,
             heimGesetzt = home != null,
-            sensoren = when { !s.connected -> null; sens == null -> null; sens.startsWith("blind") -> "blind"; sens == "aktiv" -> "on"; sens == "aus" -> "OFF"; else -> sens },
-            sensorenOk = s.sensorsOk,
+            sensoren = when { !s.connected -> null; MissionController.duskActive -> "off for plan"; sens == null -> null; sens.startsWith("blind") -> "blind"; sens == "aktiv" -> "on"; sens == "aus" -> "OFF"; else -> sens },
+            sensorenOk = s.sensorsOk || MissionController.duskActive,   // für den Planflug bewusst aus: Hinweis, keine Warnung
             wind = CockpitZustand.Wind(s.windWarning, s.windMs?.takeIf { s.flying }, s.windDir?.takeIf { s.flying && it != "WINDLESS" }, forecastLine),
             hoehenlimitM = s.heightLimitM,
             tageslicht = (here ?: home)?.let { Geo.sunElevationDeg(it, now) >= -3 },
