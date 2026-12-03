@@ -128,6 +128,14 @@ object ClaudeLink {
         return sb.toString().trim().ifEmpty { null }
     }
 
+    /** Probebild vor einer Kamerafahrt: ein Standbild, eine kurze Antwort als JSON (plan.Probebild liest sie). Blockiert; null = keine Antwort. */
+    fun rahmen(apiKey: String, jpeg: ByteArray, frage: String): String? {
+        val content = JSONArray().put(bild(jpeg)).put(JSONObject().put("type", "text").put("text", frage))
+        val (blocks, _) = senden(apiKey, "check", com.felixos.drohne.plan.Probebild.SYSTEM, content, null, kurz = true)
+        blocks ?: return null
+        return (0 until blocks.length()).mapNotNull { blocks.optJSONObject(it) }.filter { it.optString("type") == "text" }.joinToString(" ") { it.optString("text") }.trim().ifEmpty { null }
+    }
+
     /** Blocking call; run on a worker thread. [jpeg] may be null (no live view). */
     fun ask(apiKey: String, question: String, telemetry: String, jpeg: ByteArray?): Reply {
         val content = JSONArray()

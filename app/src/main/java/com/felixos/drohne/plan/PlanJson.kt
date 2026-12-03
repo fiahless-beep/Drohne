@@ -84,7 +84,7 @@ object PlanJson {
                 headingDeg = if (w.has("yaw")) w.getDouble("yaw") else target?.let { Geo.bearing(pos, it) },
             )
         }
-        val m = Mission(name = name, waypoints = wps, speedMs = speed, rcLost = rcLost, target = target, light = o.optBoolean("licht", false), obstacles = obstacles, openArea = openArea, sensingOff = sensingOff, plannedStart = plannedStart, transitHeightM = transitH, startAboveGroundM = startAbove)
+        val m = Mission(name = name, waypoints = wps, speedMs = speed, rcLost = rcLost, target = target, light = o.optBoolean("licht", false), obstacles = obstacles, openArea = openArea, sensingOff = sensingOff, plannedStart = plannedStart, transitHeightM = transitH, startAboveGroundM = startAbove, probebild = o.optBoolean("probebild", false), motiv = o.optString("motiv", ""))
         return m to o.optString("beschreibung", "")
     }
 
@@ -105,6 +105,8 @@ object PlanJson {
         m.plannedStart?.let { o.put("start", JSONObject().put("lat", it.lat).put("lon", it.lon)) }
         m.transitHeightM?.let { o.put("transitHoehe", it) }
         m.startAboveGroundM?.let { o.put("startUeberBoden", it) }
+        if (m.probebild) o.put("probebild", true)
+        if (m.motiv.isNotBlank()) o.put("motiv", m.motiv)
         val arr = JSONArray()
         m.waypoints.forEach { w ->
             val j = JSONObject().put("lat", w.pos.lat).put("lon", w.pos.lon).put("h", if (w.heightM >= Waypoint.MAX_HEIGHT) "max" else w.heightM)

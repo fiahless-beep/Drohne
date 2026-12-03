@@ -514,7 +514,61 @@ object FlugSitzung : Aktionen {
         anzeige?.planUebernommen(vorschau = false)
         melden()
     }
-    fun zustandGeaendert() = aufUi { heimAbgleich(); melden() }
+    fun zustandGeaendert() = aufUi { heimAbgleich(); probeTakt(); melden() }
+
+    /**
+     * Probebild vor jeder Kamerafahrt (Felix 3.12.2026). Erreicht die Drohne den Anfang einer Fahrt eines Plans mit „probebild“,
+     * hält die App den Plan an, lässt Claude ein Standbild beurteilen und fliegt weiter: unverändert, wenn das Bild stimmt oder
+     * keine Antwort kommt, sonst mit korrigierter Blickrichtung und Neigung für genau diese Fahrt (plan.Probebild). Die Strecke
+     * bleibt die geprüfte. Jeder Fahrtanfang wird nur einmal geprüft; Sticks und Pause gehen wie immer vor.
+     */
+    private val geprobt = HashSet<String>()
+    private var probeLaeuft = false
+    private fun probeTakt() {
+        val m = mission ?: return
+        if (!m.probebild || probeLaeuft || !MissionController.executing || busy != null) return
+        val key = ClaudeLink.key(app) ?: return
+        val s = DroneManager.state
+        val hier = dronePos(s) ?: return
+        val i = m.waypoints.indices.firstOrNull { k -> m.waypoints[k].video == 1 && Geo.distance(hier, m.waypoints[k].pos) < 3.0 && kotlin.math.abs((s.location?.altitude ?: -999.0) - m.waypoints[k].heightM) < 3.0 } ?: return
+        val w = m.waypoints[i]
+        val marke = String.format(Locale.US, "%.6f,%.6f,%.0f", w.pos.lat, w.pos.lon, w.heightM)
+        if (!geprobt.add(marke)) return
+        if (geprobt.size > 40) geprobt.clear()
+        probeLaeuft = true
+        val fahrten = m.waypoints.count { it.video == 1 }; val fahrt = geprobt.size.coerceAtMost(fahrten.coerceAtLeast(1))
+        DroneManager.log("Probebild: Fahrtanfang erreicht, Plan angehalten, Claude sieht das Bild an")
+        MissionController.say("Framing check: Claude looks at the picture …")
+        MissionController.pause()
+        fun weiter(warum: String) {
+            DroneManager.log("Probebild: $warum → Plan läuft unverändert weiter")
+            MissionController.resume()
+            // Wurde die Pause mitten in den Aktionen des Punkts ausgelöst, ist offen, ob die Drohne die Aufnahme noch selbst startet: sicherheitshalber von hier starten.
+            ui.postDelayed({ DroneManager.startRecording("Probebild"); probeLaeuft = false }, 2500)
+        }
+        ui.postDelayed({
+            // Falls die Aufnahme schon lief (Pause kam nach dem Start): das Stück verwerfen wir, die Fahrt beginnt neu.
+            DroneManager.stopRecording("Probebild")
+            FrameShots.naechstesBild(1024, 3000) { jpg ->
+                if (jpg == null) return@naechstesBild weiter("kein Livebild")
+                Thread {
+                    val antwort = try { ClaudeLink.rahmen(key, jpg, com.felixos.drohne.plan.Probebild.frage(m.motiv.ifBlank { planBeschreibung }, fahrt, fahrten, w.gimbalPitchDeg, w.heightM)) } catch (_: Throwable) { null }
+                    val k = com.felixos.drohne.plan.Probebild.lesen(antwort)
+                    aufUi {
+                        if (mission !== m || !DroneManager.state.flying) { probeLaeuft = false; return@aufUi }
+                        if (!k.noetig) return@aufUi weiter(if (antwort == null) "keine Antwort" else "Bild stimmt (${k.grund})")
+                        if (MissionController.executing) return@aufUi weiter("Plan ließ sich nicht anhalten")
+                        DroneManager.log(String.format(Locale.US, "Probebild: Korrektur drehen %+.0f°, neigen %+.0f° (%s)", k.drehGrad, k.neigGrad, k.grund))
+                        MissionController.say(String.format(Locale.US, "Framing: turn %+.0f°, tilt %+.0f°. %s", k.drehGrad, k.neigGrad, k.grund))
+                        val vorher = mission
+                        flyFromHere(com.felixos.drohne.plan.Probebild.rest(m, i, k), "camera move with corrected framing", detour = false, text = missionText)
+                        // Abgelehnt (Prüfung, Akku): der alte Plan ist wiederhergestellt und pausiert → unverändert weiter.
+                        if (mission === vorher) weiter("Korrektur nicht möglich") else probeLaeuft = false
+                    }
+                }.start()
+            }
+        }, 1200)
+    }
 
     /**
      * Felix 3.12.2026: Nach dem Akkutausch setzte die Drohne ihren Startpunkt erst, als der Plan schon geladen war; die Prüfliste

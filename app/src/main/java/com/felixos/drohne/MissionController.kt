@@ -291,7 +291,10 @@ object MissionController {
             }
             if (anchor != null) DroneManager.log("Balkon: Plan beginnt und endet an der jetzigen Position; Ende schwebend ${anchorH?.toInt() ?: transit.toInt()} m über dem Balkon, Landung von Hand")
             // Zusatzpunkte rechnet die plan-Schicht (Transit.frame, getestet): höchstens Transit.MAX_EXTRA.
-            val frame = com.felixos.drohne.plan.Transit.frame(first, last, transit, home, startAt = a0, anchor = anchor, anchorH = anchorH, hoverAtEnd = mIn0.hoverAtEnd)
+            // Probebild: die Drohne schwebt bereits am ersten Punkt des Rests (höchstens 5 m daneben, 3 m in der Höhe) → direkt weiter.
+            val hier = DroneManager.state
+            val direkt = mIn0.startFromCurrent && a0 != null && Geo.distance(a0, first.pos) < 5.0 && (hier.location?.altitude?.let { kotlin.math.abs(it - first.heightM) < 3.0 } ?: false)
+            val frame = com.felixos.drohne.plan.Transit.frame(first, last, transit, home, startAt = a0, anchor = anchor, anchorH = anchorH, hoverAtEnd = mIn0.hoverAtEnd, direkt = direkt)
             val pre = frame.pre; val post = frame.post
             // Zweite Sicherung: passt der Plan mit Steigflug und Rückweg nicht in die Grenze, wird er abgelehnt statt gekürzt.
             com.felixos.drohne.plan.Missions.totalLimitProblem(pre.size + m0.waypoints.size + post.size)?.let { return reject(it) }

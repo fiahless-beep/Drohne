@@ -349,6 +349,16 @@ object DroneManager {
     }
 
     /** Videoaufnahme beenden (nach Missionsende/Abbruch, falls ein Plan-Video noch läuft). Fehler = lief keine Aufnahme. */
+    /** Videoaufnahme von der App aus starten (Probebild: falls die Drohne den Start am Wegpunkt nach einer Pause auslässt). Läuft sie schon, lehnt die Kamera ab; das ist in Ordnung. */
+    fun startRecording(reason: String) { if (Simulator.active) return; safe("Video starten") {
+        KeyManager.getInstance().performAction(
+            KeyTools.createKey(dji.sdk.keyvalue.key.CameraKey.KeyStartRecord),
+            object : dji.v5.common.callback.CommonCallbacks.CompletionCallbackWithParam<dji.sdk.keyvalue.value.common.EmptyMsg> {
+                override fun onSuccess(t: dji.sdk.keyvalue.value.common.EmptyMsg?) { log("$reason: Videoaufnahme von der App gestartet") }
+                override fun onFailure(error: IDJIError) { log("$reason: Aufnahme-Start von der App abgelehnt (${error.description()}), läuft vermutlich schon") }
+            })
+    } }
+
     fun stopRecording(reason: String) { if (Simulator.active) return; safe("Video stoppen") {
         KeyManager.getInstance().performAction(
             KeyTools.createKey(dji.sdk.keyvalue.key.CameraKey.KeyStopRecord),

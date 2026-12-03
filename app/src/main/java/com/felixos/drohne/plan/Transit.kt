@@ -17,8 +17,9 @@ object Transit {
      * [startAt] = jetzige Position, wenn der Plan im Flug beginnt (sonst [home]); [anchor] = Schwebeplatz vor dem Balkon,
      * [anchorH] = Höhe, auf der die Drohne dort am Ende wartet; [hoverAtEnd] = kein Rückweg.
      */
-    fun frame(first: Waypoint, last: Waypoint, transit: Double, home: LatLon?, startAt: LatLon?, anchor: LatLon?, anchorH: Double?, hoverAtEnd: Boolean): Frame {
-        val pre = buildList {
+    fun frame(first: Waypoint, last: Waypoint, transit: Double, home: LatLon?, startAt: LatLon?, anchor: LatLon?, anchorH: Double?, hoverAtEnd: Boolean, direkt: Boolean = false): Frame {
+        // [direkt]: die Drohne schwebt schon am ersten Punkt (Probebild): kein Steigflug auf Transithöhe davor.
+        val pre = if (direkt) emptyList() else buildList {
             if (startAt != null) add(first.copy(pos = startAt, heightM = transit, takePhoto = false, hoverSec = 0, headingDeg = null, video = 0))
             else if (home != null) add(first.copy(pos = home, heightM = transit, takePhoto = false, hoverSec = 0, headingDeg = null, video = 0))
             if (first.heightM < transit - 1) add(first.copy(pos = beside(first.pos, home ?: last.pos), heightM = transit, takePhoto = false, hoverSec = 0, video = 0))

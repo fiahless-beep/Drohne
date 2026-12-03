@@ -57,6 +57,10 @@ data class Mission(
     val hoverAtEnd: Boolean = false,
     /** Sperrzonen (Menschenmenge): kein Stück des Flugs, auch kein Heimflug von irgendeinem Punkt, darf hindurch. Geprüft in MissionController.prepare. */
     val sperrzonen: List<Sperrzone> = emptyList(),
+    /** Probebild vor jeder Kamerafahrt: am Fahrtanfang schweben, Claude prüft das Bild und korrigiert das Zielen (Planfeld "probebild": true). */
+    val probebild: Boolean = false,
+    /** Was die Fahrten zeigen sollen, in einem Satz für den Kameramann (Planfeld "motiv"). */
+    val motiv: String = "",
 ) {
     init {
         require(waypoints.size >= 2) { "Mindestens 2 Wegpunkte" }
