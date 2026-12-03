@@ -89,7 +89,8 @@ object Preflight {
             val underTransit = m.waypoints.filter { it.heightM < l.transitHeightM }
             if (underTransit.isNotEmpty() && m.obstacles.isEmpty() && !m.openArea && !l.terrainCovered) add("${underTransit.size} points below ${l.transitHeightM.toInt()} m, but the plan has no building data and is not marked as open area. Ask Claude to complete the plan.")
             if (low.isNotEmpty() && sun < -3) add("${low.size} points below ${MIN_LOW_HEIGHT_M.toInt()} m, but it is dark: the sensors are blind at night. Daylight only.")
-            if (low.isNotEmpty() && !l.sensorsOk) add("${low.size} points below ${MIN_LOW_HEIGHT_M.toInt()} m, obstacle sensing ${l.sensorsText}. Only once it reports on.")
+            // Felix 3.12.2026: Pläne, die die Erkennung für den Flug selbst ausschalten und ganz im Höhenmodell liegen, brauchen sie auch vor dem Start nicht.
+            if (low.isNotEmpty() && !l.sensorsOk && !(m.sensingOff && l.terrainCovered)) add("${low.size} points below ${MIN_LOW_HEIGHT_M.toInt()} m, obstacle sensing ${l.sensorsText}. Only once it reports on.")
         }
         if (home == null) add("Home point not set yet")
         else if (m != null) {
