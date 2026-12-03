@@ -885,6 +885,7 @@ object FlugSitzung : Aktionen {
                     else -> 0
                 },
                 fortschrittZeigen = running || st == WaypointMissionExecuteState.FINISHED,
+                restSek = if (running && flown != null) Budget.restSek(flown, idx, here) else null,
                 naechstes = nextActionText(s, flown, idx, st),
                 beiFunkabriss = (flown ?: m)?.let { rcLostText(it) },
                 brauchtProzent = if (m != null && home != null) Budget.estimate(m, home).neededPercent else null,

@@ -96,6 +96,8 @@ data class CockpitZustand(
         val punkte: Int = 0,
         val fortschrittProzent: Int = 0,
         val fortschrittZeigen: Boolean = false,
+        /** Geschätzte Restzeit des laufenden Plans bis zur Landung in Sekunden; null = läuft nicht oder unbekannt. */
+        val restSek: Int? = null,
         /** Was die Drohne als Nächstes tut. */
         val naechstes: String = "",
         /** Verhalten bei Funkabriss laut Plan; null = kein Plan. */

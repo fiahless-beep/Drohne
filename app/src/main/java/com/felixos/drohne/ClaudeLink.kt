@@ -65,10 +65,10 @@ object ClaudeLink {
     private fun bild(jpeg: ByteArray) = JSONObject().put("type", "image").put("source", JSONObject().put("type", "base64").put("media_type", "image/jpeg").put("data", Base64.encodeToString(jpeg, Base64.NO_WRAP)))
 
     /** Eine Anfrage an die Messages API; gibt die Inhaltsblöcke oder den Fehlertext für die Anzeige zurück. Blockiert. */
-    private fun senden(apiKey: String, art: String, system: String, content: JSONArray, tools: JSONArray?, toolChoice: JSONObject? = null): Pair<JSONArray?, String?> {
+    private fun senden(apiKey: String, art: String, system: String, content: JSONArray, tools: JSONArray?, toolChoice: JSONObject? = null, kurz: Boolean = false): Pair<JSONArray?, String?> {
         val body = JSONObject()
             .put("model", MODEL)
-            .put("max_tokens", 4000)
+            .put("max_tokens", if (kurz) 400 else 4000)
             .put("system", system)
             .put("output_config", JSONObject().put("effort", "low"))
             .put("fallbacks", "default")
@@ -79,7 +79,7 @@ object ClaudeLink {
         val konto = apiKey == Konto.MARKE
         val token = if (konto) Konto.token() ?: return null to "Skytac sign-in expired. Sign in again under Set → Data → Skytac account." else null
         val conn = (URL(if (konto) Konto.SERVER + "/v1/messages" else "https://api.anthropic.com/v1/messages").openConnection() as HttpURLConnection).apply {
-            requestMethod = "POST"; connectTimeout = 10_000; readTimeout = if (konto) 130_000 else 90_000; doOutput = true
+            requestMethod = "POST"; connectTimeout = if (kurz) 4_000 else 10_000; readTimeout = if (kurz) 12_000 else if (konto) 130_000 else 90_000; doOutput = true
             setRequestProperty("Content-Type", "application/json")
             if (konto) {
                 setRequestProperty("Authorization", "Bearer $token")
@@ -114,6 +114,18 @@ object ClaudeLink {
         } catch (t: Throwable) {
             null to "No connection to Claude: ${t.javaClass.simpleName} ${t.message ?: ""}".trim()
         } finally { waechter.cancel(); conn.disconnect() }
+    }
+
+    /**
+     * Einen gesprochenen Satz deuten lassen (Stufe 1 der Sprachbedienung, Felix 3.12.2026: „dass der Sprachmodus quasi nur
+     * ein Wrapper ist“). Kurze Anfrage ohne Bild, knappe Zeitgrenzen. Blockiert; null = keine Antwort (dann gelten die Regeln).
+     */
+    fun deuten(apiKey: String, system: String, satz: String): String? {
+        val (content, _) = senden(apiKey, "explain", system, JSONArray().put(JSONObject().put("type", "text").put("text", satz)), null, kurz = true)
+        content ?: return null
+        val sb = StringBuilder()
+        for (i in 0 until content.length()) content.optJSONObject(i)?.takeIf { it.optString("type") == "text" }?.let { sb.append(it.optString("text")) }
+        return sb.toString().trim().ifEmpty { null }
     }
 
     /** Blocking call; run on a worker thread. [jpeg] may be null (no live view). */

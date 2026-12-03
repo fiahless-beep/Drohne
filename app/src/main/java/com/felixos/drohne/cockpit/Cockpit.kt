@@ -71,7 +71,7 @@ class Cockpit(c: Context, leiste: LinearLayout, buehne: FrameLayout, feld: Frame
     private val live = LiveSchirm(stil, aktionen, buehne, feld)
     /** Bühne der Flächen (System, CC, Log, Set); darunter im Flug die Fußzeile mit STOP. */
     private val tafelFlaeche = FrameLayout(c)
-    private val system = SystemSchirm(stil, tafelFlaeche, gast, sprachStufe = { lager.stufenZeile() })
+    private val system = SystemSchirm(stil, tafelFlaeche, gast, sprachStufe = { if (modell?.bereit == true) "Voice: rules first, then Claude" else lager.stufenZeile() })
     private val logTafel = LogTafel(stil, tafelFlaeche, gast)
     private val setTafel = SetTafel(stil, tafelFlaeche)
     private val missionen = MissionenTafel(stil, tafelFlaeche, aktionen, planHolen = { tafelSetzen(Tafel.KEINE); aktionen.planLaden() }, sprechen = { sprechen.sprechen() },
@@ -86,7 +86,7 @@ class Cockpit(c: Context, leiste: LinearLayout, buehne: FrameLayout, feld: Frame
     private var orteSchluessel = ""
     private val ui = Handler(Looper.getMainLooper())
     /** Vom gehörten Satz zur Entscheidung: Regeln zuerst, dann (wenn eins da ist) das Modell, alles durch die Prüfschicht. */
-    private val leitung = SprachLeitung(RegelVerstehen(), modell, uhr = { ms, tun -> val r = Runnable { tun() }; ui.postDelayed(r, ms); { ui.removeCallbacks(r) } })
+    private val leitung = SprachLeitung(RegelVerstehen(), modell, grenzeMs = 12_000, uhr = { ms, tun -> val r = Runnable { tun() }; ui.postDelayed(r, ms); { ui.removeCallbacks(r) } })
     private val sprechen: SprechEbene = SprechEbene(stil, sprechWurzel, gast, kontext = { kontext() }, leitung = leitung,
         sicht = { sicht() }, zustand = { aktionen.zustand() }, ausfuehren = { b, gedrueckt -> ausfuehren(b, gedrueckt) })
     private enum class Tafel { KEINE, SYSTEM, MSN, LOG, SET }
@@ -94,7 +94,7 @@ class Cockpit(c: Context, leiste: LinearLayout, buehne: FrameLayout, feld: Frame
     private val systemAn: Boolean get() = tafel != Tafel.KEINE
     private val fuss = stil.zeile()
     private val fussWerte = stil.text(13f, stil.monoMittel, Farbe.TEXT, versalien = true, sperrung = 0.04f)
-    private val vollSchirm = VollbildSchirm(stil, vollbildWurzel, verlassen = { vollbildSetzen(false) }, stoppen = { vollbildSetzen(false); live.stoppen() })
+    private val vollSchirm = VollbildSchirm(stil, vollbildWurzel, verlassen = { vollbildSetzen(false) }, stoppen = { vollbildSetzen(false); live.stoppen() }, wechseln = { gast.ansichtWechseln(); leisteZeigen() }, ansicht = { gast.ansicht.kuerzel })
     /** STOP in der Fußzeile unter den Flächen, solange die Drohne fliegt oder die Motoren laufen: die Flächen verdecken den großen. */
     private val systemStopp = Knopf(stil, Knopf.Stilart.STOPP) { live.stoppen() }
     private var lageVorher: String? = null

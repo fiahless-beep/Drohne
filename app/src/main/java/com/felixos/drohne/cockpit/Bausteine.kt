@@ -192,6 +192,7 @@ internal class Knopf(private val stil: Stil, private val art: Stilart, private v
         val g = stil.dp(when (art) { Stilart.STOPP -> 22; Stilart.HAUPT -> 16; else -> 0 })
         if (g > 0) innen.addView(bild, LinearLayout.LayoutParams(g, g).apply { rightMargin = stil.dp(8) })
         tx.maxLines = 2; tx.gravity = Gravity.CENTER
+        if (art == Stilart.STOPP) innen.setPadding(stil.dp(14), 0, stil.dp(14), 0)   // Felix 3.12.2026: der Text stieß links und rechts an
         innen.addView(tx)
         addView(innen, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         setWillNotDraw(false)

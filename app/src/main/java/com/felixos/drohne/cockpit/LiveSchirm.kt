@@ -234,7 +234,7 @@ internal class LiveSchirm(private val stil: Stil, private val aktionen: Aktionen
         if (z.plan.fortschrittZeigen) {
             val n = z.plan.punkte; val i = z.plan.punktIndex
             wp.zeige(if (i >= 0 && n > 0) "WP ${i + 1}/$n" else "WP –/$n")
-            wpProzent.zeige("${z.plan.fortschrittProzent} %")
+            wpProzent.zeige(z.plan.restSek?.let { String.format(Locale.US, "≈%d:%02d left · ", it / 60, it % 60) }.orEmpty() + "${z.plan.fortschrittProzent} %")
             val zellen = n.coerceIn(1, 24)
             val jetzt = if (i >= 0 && n > 0) (i * zellen / n).coerceIn(0, zellen - 1) else -1
             ticks.setze(if (z.plan.fortschrittProzent >= 100) zellen else maxOf(jetzt, 0), Farbe.ACCENT_DIM, if (z.plan.fortschrittProzent >= 100) -1 else jetzt, Farbe.ACCENT, zellen)

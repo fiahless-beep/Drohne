@@ -39,6 +39,23 @@ object Budget {
     }
 
     /**
+     * Grobe Restzeit eines laufenden Plans in Sekunden: von [hier] zum Punkt [idx], die übrigen Abschnitte samt Stopp und
+     * Foto, dann Abstieg und Landung über dem letzten Punkt (die App hängt den Rückweg als Punkte an den Plan). Dieselben
+     * Annahmen wie [Mission.durationSec]; Kurven und Wind sind nicht drin, daher eine Schätzung.
+     */
+    fun restSek(m: Mission, idx: Int, hier: LatLon?): Int? {
+        val w = m.waypoints
+        if (idx < 0 || idx >= w.size) return null
+        var sek = hier?.let { Geo.distance(it, w[idx].pos) / (w.getOrNull(idx - 1)?.speedMs ?: m.speedMs) } ?: 0.0
+        for (i in idx until w.size) {
+            sek += w[i].hoverSec + if (w[i].takePhoto) 3 else 0
+            if (i + 1 < w.size) sek += Geo.distance(w[i].pos, w[i + 1].pos) / (w[i].speedMs ?: m.speedMs)
+        }
+        sek += w.last().heightM.coerceAtLeast(0.0) / 2.0 + 20
+        return sek.toInt()
+    }
+
+    /**
      * Was der Heimweg von hier kostet, in Prozent samt Reserve: Steigen auf Rückkehrhöhe, Strecke, Abstieg, Landung.
      * Dieselbe Rechnung wie die Akku-Umkehr im Planflug (FlightGuard).
      */

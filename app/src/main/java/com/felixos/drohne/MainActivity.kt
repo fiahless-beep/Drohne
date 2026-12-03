@@ -93,7 +93,7 @@ class MainActivity : AppCompatActivity() {
         setupVideo(video)
         mapPanel = MapPanel(mapView)
         view3d.init()
-        cockpit = Cockpit(this, findViewById(R.id.rail), findViewById(R.id.hudHost), findViewById(R.id.panel), findViewById(R.id.liveRoot), findViewById(R.id.systemRoot), findViewById(R.id.vollbildHost), findViewById(R.id.sprechHost), gastgeber)
+        cockpit = Cockpit(this, findViewById(R.id.rail), findViewById(R.id.hudHost), findViewById(R.id.panel), findViewById(R.id.liveRoot), findViewById(R.id.systemRoot), findViewById(R.id.vollbildHost), findViewById(R.id.sprechHost), gastgeber, modell = ClaudeVerstehen(applicationContext))
         onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
             override fun handleOnBackPressed() { if (cockpit.vollbildVerlassen() || cockpit.tafelZurueck()) return; isEnabled = false; onBackPressedDispatcher.onBackPressed(); isEnabled = true }
         })

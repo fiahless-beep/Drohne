@@ -102,10 +102,14 @@ object FlightReport {
                 if (token == null) {
                     DroneManager.log("Kein GitHub-Token: Dateien bleiben auf dem Handy (${dir.absolutePath})")
                 } else {
-                    val files = (photos + File(dir, "protokoll.txt")).filter { it.exists() && it.length() > 0 }
+                    // Fotos verkleinert hochladen (rund 2000 Pixel, Ort und Zeit bleiben in der Datei): 80 Vermessungsfotos sind
+                    // so in Minuten oben statt in einer Stunde. Die Originale bleiben auf der Drohne und auf dem Handy.
+                    val klein = File(dir, "klein").apply { mkdirs() }
+                    val files = (photos.map { verkleinern(it, File(klein, it.name)) ?: it } + File(dir, "protokoll.txt")).filter { it.exists() && it.length() > 0 }
                     var n = 0
-                    files.forEach { f ->
+                    files.forEachIndexed { i, f ->
                         if (uploadFile(token, "fluege/${dir.name}/${f.name}", f)) n++
+                        if ((i + 1) % 10 == 0) DroneManager.log("Hochgeladen: ${i + 1} von ${files.size} …")
                     }
                     DroneManager.log("Hochgeladen: $n von ${files.size} Dateien → github.com/$OWNER/$REPO/tree/main/fluege/${dir.name}")
                     ok = n == files.size
@@ -177,6 +181,28 @@ object FlightReport {
         }.start()
     }
 
+    private val EXIF_FELDER = arrayOf("GPSLatitude", "GPSLatitudeRef", "GPSLongitude", "GPSLongitudeRef", "GPSAltitude", "GPSAltitudeRef",
+        "DateTime", "DateTimeOriginal", "Make", "Model", "FocalLength", "FocalLengthIn35mmFilm", "Orientation")
+
+    /** Ein Foto auf rund 2000 Pixel Kantenlänge verkleinern; Ort, Zeit und Brennweite wandern mit. null = ging nicht, dann zählt das Original. */
+    private fun verkleinern(quelle: File, ziel: File): File? = try {
+        if (ziel.exists() && ziel.length() > 0) ziel else {
+            val mass = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            android.graphics.BitmapFactory.decodeFile(quelle.path, mass)
+            var teiler = 1
+            while (maxOf(mass.outWidth, mass.outHeight) / (teiler * 2) >= 2000) teiler *= 2
+            if (teiler == 1) null else {
+                val bild = android.graphics.BitmapFactory.decodeFile(quelle.path, android.graphics.BitmapFactory.Options().apply { inSampleSize = teiler }) ?: throw IllegalStateException("nicht lesbar")
+                FileOutputStream(ziel).use { bild.compress(android.graphics.Bitmap.CompressFormat.JPEG, 88, it) }
+                bild.recycle()
+                val von = android.media.ExifInterface(quelle.path); val nach = android.media.ExifInterface(ziel.path)
+                EXIF_FELDER.forEach { k -> von.getAttribute(k)?.let { nach.setAttribute(k, it) } }
+                nach.saveAttributes()
+                ziel
+            }
+        }
+    } catch (t: Throwable) { DroneManager.log("Foto ${quelle.name} verkleinern: ${t.message}"); ziel.delete(); null }
+
     /** Holt die Fotoliste von der Drohne und lädt alle Fotos, die nach Flugbeginn entstanden sind. */
     private fun downloadPhotos(dir: File): List<File> {
         logStorage("nach dem Flug")
@@ -191,12 +217,14 @@ object FlightReport {
                     DroneManager.log("Hole Fotoliste von der Drohne ($where) …")
                     await("Fotoliste") { cb ->
                         mm.pullMediaFileListFromCamera(PullMediaFileListParam.Builder()
-                            .filter(MediaFileFilter.PHOTO).count(50).mediaFileIndex(-1).build(), cb)
+                            .filter(MediaFileFilter.PHOTO).count(300).mediaFileIndex(-1).build(), cb)
                     }
                     val all = mm.mediaFileListData?.data ?: emptyList()
-                    val wanted = all.filter { it.isValid && (flightStartMs == 0L || fileTimeMs(it) >= flightStartMs - 60_000) }
+                    // Ohne Flug in dieser Sitzung (App neu gestartet, Knopf von Hand): alles aus den drei Stunden vor dem
+                    // neuesten Foto, gemessen an der Uhr der Drohne. Das ist der letzte Flugtag, nicht nur fünf Bilder.
+                    val neuestes = all.filter { it.isValid }.maxOfOrNull { fileTimeMs(it) } ?: 0L
+                    val wanted = all.filter { it.isValid && (if (flightStartMs == 0L) fileTimeMs(it) >= neuestes - 3 * 3600_000L else fileTimeMs(it) >= flightStartMs - 60_000) }
                         .sortedBy { fileTimeMs(it) }
-                        .let { if (flightStartMs == 0L) it.takeLast(5) else it }
                     DroneManager.log("Fotos auf der Drohne ($where): ${all.size}, zu diesem Flug: ${wanted.size}" +
                         (all.maxByOrNull { fileTimeMs(it) }?.let { " · neuestes ${it.fileName} von ${SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.GERMANY).format(Date(fileTimeMs(it)))} (Drohnenuhr)" } ?: ""))
                     if (wanted.isNotEmpty()) return wanted.mapNotNull { mf -> downloadOne(mf, File(dir, mf.fileName)) }

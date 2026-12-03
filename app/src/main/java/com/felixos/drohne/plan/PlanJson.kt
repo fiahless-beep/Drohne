@@ -27,7 +27,7 @@ import org.json.JSONObject
 object PlanJson {
     fun parse(text: String): Pair<Mission, String> {
         val o = JSONObject(text)
-        val name = o.optString("name", "plan").lowercase().replace(Regex("[^a-z0-9-]"), "-").take(40).ifBlank { "plan" }
+        val name = o.optString("name", "plan").lowercase().replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").replace("ß", "ss").replace(Regex("[^a-z0-9-]+"), "-").trim('-').take(40).ifBlank { "plan" }
         val speed = o.optDouble("speed", 5.0)
         val rcLost = if (o.optString("rcLost", "continue") == "goHome") RcLost.GO_HOME else RcLost.CONTINUE
         val target = o.optJSONObject("ziel")?.let { LatLon(it.getDouble("lat"), it.getDouble("lon")) }
