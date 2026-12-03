@@ -1,6 +1,6 @@
 {
- "name": "Muehle Film V4",
- "beschreibung": "Fünf kurze Kamerafahrten für einen Einminüter, dazu drei Fotos. 1 Slide Sued: seitlich in 13 m an der Südseite entlang. 2 Tiefflug Ost: über das Feld auf die Mühle zu, 20 auf 16 m. 3 Halbkreis West: nah um Pool und Haus, Radius 30 m, 15 m hoch. 4 Rocket: Kamera senkrecht nach unten, über dem Pool von 17 auf 80 m. 5 Rueckzug: nach Nordosten weg und auf 55 m steigen. Gegen DGT-LiDAR 2024 geprüft: überall mindestens 10 m über Boden, Bäumen und Dächern. Start auf dem Parkplatz vor dem Tor. Hinderniserkennung für diesen Flug aus (Felix 3.12.), Drohne im Blick behalten. Nur bei Tageslicht.",
+ "name": "Muehle Film V5",
+ "beschreibung": "Vier Kamerafahrten über das ganze Grundstück, dazu zwei Fotos. 1 Rocket: senkrecht über Haus und Pool von 17 auf 85 m. 2 Hausbogen: nah um die Westseite des Haupthauses, 13 m hoch. 3 Rueckzug Fluss: vom Haus weg über den Fluss auf den Westhang steigen, Haus bleibt in der Bildmitte, dahinter Pool, Mühle und Felder. 4 Panorama: hoher Bogen ums ganze Grundstück von Westen über Süden nach Südosten, 85 m Abstand, 45 m hoch, Sonne im Rücken. Gegen DGT-LiDAR 2024 geprüft: überall mindestens 10 m über Boden, Bäumen und Dächern. Hinderniserkennung für diesen Flug aus (Felix 3.12.), Drohne im Blick behalten. Nur bei Tageslicht.",
  "speed": 4,
  "rcLost": "goHome",
  "transitHoehe": 30,
@@ -10,184 +10,171 @@
   "lon": -9.388113
  },
  "ziel": {
-  "lat": 38.901734,
-  "lon": -9.388308,
-  "h": 0.6
+  "lat": 38.90159,
+  "lon": -9.388573,
+  "h": 0
  },
  "waypoints": [
   {
-   "lat": 38.901105,
-   "lon": -9.38877,
-   "h": 13,
+   "lat": 38.901617,
+   "lon": -9.3884,
+   "h": 17,
    "photo": false,
-   "pitch": -10,
+   "yaw": 0,
+   "pitch": -90,
    "video": "start",
    "hover": 2
   },
   {
-   "lat": 38.901105,
-   "lon": -9.388285,
-   "h": 13,
+   "lat": 38.901707,
+   "lon": -9.3884,
+   "h": 85,
    "photo": false,
-   "pitch": -10
-  },
-  {
-   "lat": 38.901105,
-   "lon": -9.387789,
-   "h": 13,
-   "photo": false,
-   "pitch": -10,
+   "yaw": 0,
+   "pitch": -90,
    "video": "stop",
    "hover": 1
   },
   {
-   "lat": 38.901356,
-   "lon": -9.387292,
-   "h": 30,
-   "photo": true,
-   "hover": 1
-  },
-  {
-   "lat": 38.901662,
-   "lon": -9.386865,
-   "h": 20,
+   "lat": 38.901885,
+   "lon": -9.388675,
+   "h": 13,
    "photo": false,
-   "pitch": -12,
+   "yaw": 165,
+   "pitch": -27,
    "video": "start",
    "hover": 2
   },
   {
-   "lat": 38.90168,
-   "lon": -9.387327,
-   "h": 18,
+   "lat": 38.901806,
+   "lon": -9.388851,
+   "h": 13,
    "photo": false,
-   "pitch": -12
+   "yaw": 135,
+   "pitch": -27
   },
   {
-   "lat": 38.901689,
-   "lon": -9.387754,
-   "h": 16,
+   "lat": 38.901669,
+   "lon": -9.388953,
+   "h": 13,
    "photo": false,
-   "pitch": -12,
+   "yaw": 105,
+   "pitch": -27
+  },
+  {
+   "lat": 38.901527,
+   "lon": -9.388957,
+   "h": 13,
+   "photo": false,
+   "yaw": 78,
+   "pitch": -27,
    "video": "stop",
    "hover": 1
   },
   {
-   "lat": 38.901626,
-   "lon": -9.3881,
-   "h": 25,
-   "photo": false
-  },
-  {
-   "lat": 38.90148,
-   "lon": -9.388426,
-   "h": 15,
+   "lat": 38.901606,
+   "lon": -9.389173,
+   "h": 11.9,
    "photo": false,
-   "pitch": -26,
+   "yaw": 92,
+   "pitch": -17,
    "video": "start",
    "hover": 2
   },
   {
-   "lat": 38.901543,
-   "lon": -9.388553,
-   "h": 15,
+   "lat": 38.901617,
+   "lon": -9.389554,
+   "h": 22.0,
    "photo": false,
-   "pitch": -26
+   "yaw": 92,
+   "pitch": -17
+  },
+  {
+   "lat": 38.901627,
+   "lon": -9.389935,
+   "h": 32.1,
+   "photo": false,
+   "yaw": 92,
+   "pitch": -17
+  },
+  {
+   "lat": 38.901637,
+   "lon": -9.390304,
+   "h": 41.9,
+   "photo": false,
+   "yaw": 92,
+   "pitch": -17,
+   "video": "stop",
+   "hover": 1
   },
   {
    "lat": 38.901642,
-   "lon": -9.388633,
-   "h": 15,
-   "photo": false,
-   "pitch": -26
-  },
-  {
-   "lat": 38.901758,
-   "lon": -9.388653,
-   "h": 15,
-   "photo": false,
-   "pitch": -26
-  },
-  {
-   "lat": 38.901869,
-   "lon": -9.388608,
-   "h": 15,
-   "photo": false,
-   "pitch": -26
-  },
-  {
-   "lat": 38.901955,
-   "lon": -9.388507,
-   "h": 15,
-   "photo": false,
-   "pitch": -26
-  },
-  {
-   "lat": 38.902,
-   "lon": -9.388368,
-   "h": 15,
-   "photo": false,
-   "pitch": -26,
-   "video": "stop",
+   "lon": -9.390465,
+   "h": 46.1,
+   "photo": true,
+   "yaw": 92,
+   "pitch": -17,
    "hover": 1
   },
   {
-   "lat": 38.901689,
-   "lon": -9.388308,
-   "h": 17,
+   "lat": 38.901401,
+   "lon": -9.389322,
+   "h": 45,
    "photo": false,
-   "pitch": -90,
-   "yaw": 0,
+   "yaw": 70,
+   "pitch": -29,
    "video": "start",
    "hover": 2
   },
   {
-   "lat": 38.901779,
-   "lon": -9.388308,
-   "h": 80,
+   "lat": 38.901171,
+   "lon": -9.389152,
+   "h": 45,
    "photo": false,
-   "pitch": -90,
-   "yaw": 0,
+   "yaw": 50,
+   "pitch": -29
+  },
+  {
+   "lat": 38.901,
+   "lon": -9.388891,
+   "h": 45,
+   "photo": false,
+   "yaw": 30,
+   "pitch": -29
+  },
+  {
+   "lat": 38.900909,
+   "lon": -9.388571,
+   "h": 45,
+   "photo": false,
+   "yaw": 10,
+   "pitch": -29
+  },
+  {
+   "lat": 38.900909,
+   "lon": -9.38823,
+   "h": 45,
+   "photo": false,
+   "yaw": 350,
+   "pitch": -29
+  },
+  {
+   "lat": 38.901,
+   "lon": -9.38791,
+   "h": 45,
+   "photo": false,
+   "yaw": 330,
+   "pitch": -29,
    "video": "stop",
    "hover": 1
   },
   {
-   "lat": 38.90186,
-   "lon": -9.388169,
-   "h": 50,
+   "lat": 38.901077,
+   "lon": -9.38777,
+   "h": 45,
    "photo": true,
-   "hover": 1
-  },
-  {
-   "lat": 38.90195,
-   "lon": -9.388008,
-   "h": 22,
-   "photo": false,
-   "pitch": -24,
-   "video": "start",
-   "hover": 2
-  },
-  {
-   "lat": 38.902238,
-   "lon": -9.387615,
-   "h": 38,
-   "photo": false,
-   "pitch": -24
-  },
-  {
-   "lat": 38.902561,
-   "lon": -9.387177,
-   "h": 55,
-   "photo": false,
-   "pitch": -24,
-   "video": "stop",
-   "hover": 1
-  },
-  {
-   "lat": 38.902669,
-   "lon": -9.387038,
-   "h": 58,
-   "photo": true,
+   "yaw": 320,
+   "pitch": -29,
    "hover": 1
   }
  ]
