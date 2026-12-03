@@ -32,18 +32,18 @@ def clip(name, pts, pitch=None, yaw=None):
     clips.append((name,i0,len(wps)-1,pt))
 def arc(r,b0,b1,step,h): return [(r*math.sin(math.radians(b)), r*math.cos(math.radians(b)), h) for b in range(b0,b1+1,step)]
 # 1 Slide Süd: seitlich an der Südseite entlang, Sonne im Rücken
-clip('1 Slide Sued', [(-40,-70,12),(2,-70,12),(45,-70,12)])
+clip('1 Slide Sued', [(-40,-70,13),(2,-70,13),(45,-70,13)])
 P(88,-42,30,photo=True,hover=1)
 # 2 Tiefflug Ost: über das Feld auf die Mühle zu
-clip('2 Tiefflug Ost', [(125,-8,19),(85,-6,17),(48,-5,15)])
-P(18,-12,24)
+clip('2 Tiefflug Ost', [(125,-8,20),(85,-6,18),(48,-5,16)])
+P(18,-12,25)
 # 3 Halbkreis West: tief und nah um Pool und Haus
-clip('3 Halbkreis West', arc(30,200,350,25,14))
+clip('3 Halbkreis West', arc(30,200,350,25,15))
 # 4 Rocket: senkrecht nach unten schauend über dem Pool hochschießen
-clip('4 Rocket', [(0,-5,16),(0,5,80)], pitch=-90, yaw=0)
+clip('4 Rocket', [(0,-5,17),(0,5,80)], pitch=-90, yaw=0)
 P(12,14,50,photo=True,hover=1)
 # 5 Rückzug: vom Pool weg nach Nordosten steigen, Anwesen wird klein
-clip('5 Rueckzug', [(26,24,21),(60,56,38),(98,92,55)])
+clip('5 Rueckzug', [(26,24,22),(60,56,38),(98,92,55)])
 P(110,104,58,photo=True,hover=1)
 TR=30
 pts=[(START,TR)]+[((w['lat'],w['lon']),w['h']) for w in wps]+[(START,TR)]
@@ -62,7 +62,7 @@ for n,i0,i1,pt in clips:
     L=sum(math.hypot(dist((wps[k]['lat'],wps[k]['lon']),(wps[k+1]['lat'],wps[k+1]['lon'])),wps[k+1]['h']-wps[k]['h']) for k in range(i0,i1))
     print(f"{n}: {L:.0f} m, {L/4:.0f} s, Neigung {pt}°", file=sys.stderr)
 print(f"Strecke {tot:.0f} m, ~{t/60:.1f} min, kleinster Abstand {worst:.1f} m, Zielhöhe {ZT:.1f}", file=sys.stderr)
-assert worst>=9
-plan={"name":"Muehle Film V3","beschreibung":"Fünf kurze Kamerafahrten für einen Einminüter, dazu drei Fotos. 1 Slide Sued: seitlich in 12 m an der Südseite entlang. 2 Tiefflug Ost: über das Feld auf die Mühle zu, 19 auf 15 m. 3 Halbkreis West: nah um Pool und Haus, Radius 30 m, 14 m hoch. 4 Rocket: Kamera senkrecht nach unten, über dem Pool von 16 auf 80 m. 5 Rueckzug: nach Nordosten weg und auf 55 m steigen. Gegen DGT-LiDAR 2024 geprüft: überall mindestens 9 m über Boden, Bäumen und Dächern. Start auf dem Parkplatz vor dem Tor. Nur bei Tageslicht.",
- "speed":4,"rcLost":"goHome","transitHoehe":TR,"start":{"lat":START[0],"lon":START[1]},"ziel":{"lat":POOL[0],"lon":POOL[1],"h":round(ZT,1)},"waypoints":wps}
+assert worst>=10
+plan={"name":"Muehle Film V4","beschreibung":"Fünf kurze Kamerafahrten für einen Einminüter, dazu drei Fotos. 1 Slide Sued: seitlich in 13 m an der Südseite entlang. 2 Tiefflug Ost: über das Feld auf die Mühle zu, 20 auf 16 m. 3 Halbkreis West: nah um Pool und Haus, Radius 30 m, 15 m hoch. 4 Rocket: Kamera senkrecht nach unten, über dem Pool von 17 auf 80 m. 5 Rueckzug: nach Nordosten weg und auf 55 m steigen. Gegen DGT-LiDAR 2024 geprüft: überall mindestens 10 m über Boden, Bäumen und Dächern. Start auf dem Parkplatz vor dem Tor. Hinderniserkennung für diesen Flug aus (Felix 3.12.), Drohne im Blick behalten. Nur bei Tageslicht.",
+ "speed":4,"rcLost":"goHome","transitHoehe":TR,"hinderniserkennung":"aus","start":{"lat":START[0],"lon":START[1]},"ziel":{"lat":POOL[0],"lon":POOL[1],"h":round(ZT,1)},"waypoints":wps}
 json.dump(plan,open(sys.argv[1],'w'),ensure_ascii=False,indent=1)
