@@ -105,6 +105,12 @@ object ClaudeLink {
                     401 -> "Skytac sign-in expired. Sign in again under Set → Data → Skytac account."
                     402 -> "Not enough credits for this request. Nothing was charged."
                     else -> msg.ifBlank { "Skytac error $code." } }
+                // Eigener Schlüssel abgelaufen oder widerrufen (6.12.2026: ein Schlüssel lief ab): mit Skytac-Konto dieselbe Anfrage
+                // über das Konto stellen, statt den Piloten mit einer Fehlermeldung stehen zu lassen.
+                if (code == 401 && Konto.angemeldet) {
+                    DroneManager.log("Claude: eigener Schlüssel nicht angenommen (401), Anfrage geht über das Skytac-Konto")
+                    return senden(Konto.MARKE, art, system, content, tools, toolChoice, kurz)
+                }
                 return null to when (code) { 401 -> "Claude key not accepted (401). Check Settings → Data → Claude key."; 429 -> "Claude is rate limited (429). Try again in a moment."; else -> "Claude error $code: $msg" }
             }
             if (konto) conn.getHeaderField("x-skytac-credits")?.toIntOrNull()?.let { Konto.creditsMerken(it) }
