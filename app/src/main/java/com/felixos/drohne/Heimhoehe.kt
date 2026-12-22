@@ -186,7 +186,7 @@ object Heimhoehe {
      * Befehl, entfällt der Heimflug.
      */
     fun heim(melde: Boolean = true, ergebnis: (Ergebnis) -> Unit = {}) = heimVersuch(neuerBefehl(), 0, melde) { e ->
-        heimflugVerweigert = e != Ergebnis.GESTARTET
+        if (e == Ergebnis.GESTARTET) heimflugVerweigert = false else if (e != Ergebnis.ABGEBROCHEN) heimflugVerweigert = true
         ergebnis(e)
     }
     /** Der letzte Heimflug kam nicht zustande: dann darf der Landehelfer nicht dort landen, wo die Drohne gerade schwebt. */

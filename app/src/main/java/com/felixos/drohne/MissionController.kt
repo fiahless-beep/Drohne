@@ -531,12 +531,15 @@ object MissionController {
                         if (stateFromDrone < t0 && !executing) { DroneManager.log("Mission: keine Zustandsmeldung von der Drohne, App nimmt EXECUTING an"); assumed = true; applyState(WaypointMissionExecuteState.EXECUTING, null) }
                     }, 3000)
                 }
-                override fun onFailure(error: IDJIError) { startJetztMs = 0L; DroneManager.log("Start fehlgeschlagen: ${error.description()}"); show("⚠ Start failed: ${error.description()}"); ende(false) }
+                override fun onFailure(error: IDJIError) { startJetztMs = 0L; sensorenZurueck(); DroneManager.log("Start fehlgeschlagen: ${error.description()}"); show("⚠ Start failed: ${error.description()}"); ende(false) }
             })
             gesendet = true
         }
-        if (!gesendet) { startJetztMs = 0L; show("⚠ Start failed"); ende(false) }
+        if (!gesendet) { startJetztMs = 0L; sensorenZurueck(); show("⚠ Start failed"); ende(false) }
     }
+
+    /** Start abgelehnt: die für den Plan ausgeschaltete Hinderniserkennung wieder einschalten (4. Prüfung 22.12.2026, C3). */
+    private fun sensorenZurueck() { if (duskActive) { duskActive = false; DroneManager.setObstacleAvoidance(true, "the plan did not start") } }
 
     fun pause() { neuerBefehl(); if (Simulator.active) return Simulator.pause(); DroneManager.safe("Pause") { WaypointMissionManager.getInstance().pauseMission(cb("Pause")) } }
     fun resume() { neuerBefehl(); FlightGuard.rearm(); Heimhoehe.heimflugVerweigert = false; if (Simulator.active) return Simulator.resume(); DroneManager.safe("Weiter") { WaypointMissionManager.getInstance().resumeMission(cb("Weiter")) } }
