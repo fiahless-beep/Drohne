@@ -15,13 +15,15 @@ k=[]
 for i in range(9):  # Kreis um 60 m östlich, Radius 20 m, Beginn auf der Molenseite, Blick zur Mitte
   t=math.radians(270+45*i);k.append(W(20*math.cos(t),60+20*math.sin(t),H,math.degrees(t)+180,-40,photo=i<8))
 save('molenende-kreis-v1.json','Molenende Kreis V1','Zweiter kleiner Testflug nach bestandenem Molenende Test V1: ein Kreis mit 20 m Radius auf 24 m über dem offenen Wasser, 60 m östlich der Mole, 8 Fotos, dann von selbst zurück. Nur bei Tageslicht.',3,k)
-def bahnen(aussen,innen):  # V2: 10 m Bahnabstand, 8 m Fotoabstand: rund 70 % Überlappung auf Deckhöhe (V1 hatte nur 40 bis 50 %)
+def bahnen(liste,von,bis,schritt):  # liste: (Abstand quer zur Mole, Blickrichtung oder None = senkrecht, Neigung)
   w=[]
-  for i,o in enumerate([aussen]+innen):
-    ss=list(range(-20,109,8));ss=ss if i%2==0 else ss[::-1]
-    yaw,pitch=(((115 if o<0 else 295),-50) if i==0 else (25,-90))
-    for s in ss:w.append(W(s*math.cos(AX)-o*math.sin(AX),s*math.sin(AX)+o*math.cos(AX),H,yaw,pitch))
+  for i,(o,yaw,pitch) in enumerate(liste):
+    ss=list(range(von,bis+1,schritt));ss=ss if i%2==0 else ss[::-1]
+    for s in ss:w.append(W(s*math.cos(AX)-o*math.sin(AX),s*math.sin(AX)+o*math.cos(AX),H,25 if yaw is None else yaw,-90 if yaw is None else pitch))
   return w
-for f,seite,w in (('a','West: Mole und Hafenbecken',bahnen(-50,[-40,-30,-20,-10,0])),('b','Ost: Mole und Schiffe',bahnen(50,[40,30,20,10,0]))):
-  save(f'molenende-vermessung-v2{f}.json',f'Molenende Vermessung V2 {f.upper()}',f'Vermessung rund um das Molenende, Akku {"1" if f=="a" else "2"} von 2, {seite}. Sechs Bahnen längs der Mole auf 24 m, die äußere schräg zur Mole, die übrigen senkrecht nach unten; die Bahn über der Mole fliegen beide Akkus. Nur bei Tageslicht, nur nach bestandenem Test und Kreis. Vorher prüfen: kein Mast und kein Kran höher als 15 m im Fluggebiet.',4,w)
-  print(f,len(w),min(math.hypot((q["lat"]-LA)*KY+140,(q["lon"]-LO)*KX+80) for q in w),max(math.hypot((q["lat"]-LA)*KY,(q["lon"]-LO)*KX) for q in w))
+# V3 nach Gegenprüfung: V2 lag zur Hälfte über Wasser, die Schiffe liegen 95 bis 180 m längs der Mole, 10 bis 55 m östlich der Achse
+A=bahnen([(-50,115,-27),(-15,None,0),(-5,None,0),(5,None,0),(15,None,0),(50,295,-27)],-20,100,8)
+B=bahnen([(12,None,0),(21,None,0),(30,None,0),(39,None,0),(48,None,0),(75,295,-29)],78,190,7)
+for f,seite,w in (('a','die Mole, von oben und schräg von beiden Seiten',A),('b','die Schiffe nordöstlich an der Mole, von oben und schräg von der Flussseite',B)):
+  save(f'molenende-vermessung-v3{f}.json',f'Molenende Vermessung V3 {f.upper()}',f'Akku {"1" if f=="a" else "2"} von 2: {seite}. Sechs Bahnen auf 24 m. Nur bei Tageslicht, Akku mindestens 95 %, Böen höchstens 8 m/s, Selbsttest Kompass ok, nur nach bestandenem Kreis. Vorher prüfen: kein Mast und kein Kran höher als 15 m unter den Bahnen, niemand auf der Mole darunter.',4,w)
+  print(f,len(w),round(sum(math.dist(((p["lat"])*KY,p["lon"]*KX),(q["lat"]*KY,q["lon"]*KX)) for p,q in zip(w,w[1:]))),round(min(math.hypot((q["lat"]-LA)*KY+140,(q["lon"]-LO)*KX+80) for q in w)),round(max(math.hypot((q["lat"]-LA)*KY,(q["lon"]-LO)*KX) for q in w)))
