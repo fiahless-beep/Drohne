@@ -1,0 +1,95 @@
+{
+ "name": "Molenende Kreis V1",
+ "beschreibung": "Zweiter kleiner Testflug nach bestandenem Molenende Test V1: ein Kreis mit 20 m Radius auf 24 m über dem offenen Wasser, 60 m östlich der Mole, 8 Fotos, dann von selbst zurück. Nur bei Tageslicht.",
+ "speed": 3,
+ "rcLost": "continue",
+ "transitHoehe": 24,
+ "hinderniserkennung": "aus",
+ "start": {
+  "lat": 38.739874,
+  "lon": -9.099342
+ },
+ "waypoints": [
+  {
+   "lat": 38.739874,
+   "lon": -9.098881,
+   "h": 24,
+   "photo": true,
+   "yaw": 90.0,
+   "pitch": -40,
+   "hover": 0
+  },
+  {
+   "lat": 38.740002,
+   "lon": -9.098814,
+   "h": 24,
+   "photo": true,
+   "yaw": 135.0,
+   "pitch": -40,
+   "hover": 0
+  },
+  {
+   "lat": 38.740055,
+   "lon": -9.098651,
+   "h": 24,
+   "photo": true,
+   "yaw": 180.0,
+   "pitch": -40,
+   "hover": 0
+  },
+  {
+   "lat": 38.740002,
+   "lon": -9.098488,
+   "h": 24,
+   "photo": true,
+   "yaw": 225.0,
+   "pitch": -40,
+   "hover": 0
+  },
+  {
+   "lat": 38.739874,
+   "lon": -9.098421,
+   "h": 24,
+   "photo": true,
+   "yaw": 270.0,
+   "pitch": -40,
+   "hover": 0
+  },
+  {
+   "lat": 38.739746,
+   "lon": -9.098488,
+   "h": 24,
+   "photo": true,
+   "yaw": 315.0,
+   "pitch": -40,
+   "hover": 0
+  },
+  {
+   "lat": 38.739693,
+   "lon": -9.098651,
+   "h": 24,
+   "photo": true,
+   "yaw": 0.0,
+   "pitch": -40,
+   "hover": 0
+  },
+  {
+   "lat": 38.739746,
+   "lon": -9.098814,
+   "h": 24,
+   "photo": true,
+   "yaw": 45.0,
+   "pitch": -40,
+   "hover": 0
+  },
+  {
+   "lat": 38.739874,
+   "lon": -9.098881,
+   "h": 24,
+   "photo": false,
+   "yaw": 90.0,
+   "pitch": -40,
+   "hover": 0
+  }
+ ]
+}
