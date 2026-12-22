@@ -7,7 +7,7 @@ import { prepare, makeLimiter, Refusal, KINDS } from './policy.mjs';
 const env = process.env;
 const need = k => { if (!env[k]) throw new Error(`Umgebungsvariable fehlt: ${k}`); return env[k]; };
 
-export function makeApp(cfg, fetchImpl = fetch) {
+export function makeApp(cfg, fetchImpl = fetch, log = m => console.error(m)) {
   const allow = makeLimiter(Number(cfg.RATE_PER_MIN || 20));
   const tokens = new Map(); // Token → { user, until }
 
@@ -108,19 +108,35 @@ export function makeApp(cfg, fetchImpl = fetch) {
       if (!r.ok || !j?.access_token) return null;
       return { access_token: j.access_token, refresh_token: j.refresh_token, expires_in: j.expires_in, email: j.user?.email };
     };
+    // Warum Supabase abgelehnt hat, ins Protokoll: nur Status, Fehlercode und Meldung, nie Adresse, Code oder Token (Felix 22.12.2026: „Wrong or expired code“ ohne Spur).
+    const grund = async (r, was) => {
+      const j = await r.clone().json().catch(() => null);
+      const text = String(j?.msg || j?.error_description || j?.message || '').replace(/\S+@\S+/g, '<mail>').slice(0, 160);
+      log(`auth ${was}: ${r.status} ${j?.error_code || j?.code || '-'} ${text}`);
+      return text;
+    };
     if (step === 'start') {
       const email = str('email').toLowerCase();
       if (!MAIL.test(email)) throw new Refusal(400, 'email', 'That is not an e-mail address.');
       const r = await anon('/auth/v1/otp', { email, create_user: true });
-      if (r.status === 429) throw new Refusal(429, 'rate', 'A code was just sent. Wait a minute before asking again.');
+      const why = r.ok ? '' : await grund(r, 'start');
+      // Zwei Grenzen, beide 429: 60 Sekunden je Adresse („… after 42 seconds“) und wenige Mails je Stunde für das ganze Projekt.
+      if (r.status === 429) throw new Refusal(429, 'rate', /after \d+ seconds/i.test(why) ? 'A code was just sent. Wait a minute before asking again.'
+        : 'No more codes this hour. Use the newest code you have (valid for one hour), or try again later.');
       if (!r.ok) throw new Refusal(502, 'auth', 'The code could not be sent. Try again.');
       return send(res, 200, { sent: true });
     }
     if (step === 'verify') {
       const email = str('email').toLowerCase(), code = str('code').replace(/\s/g, '');
       if (!MAIL.test(email) || !/^\d{6,8}$/.test(code)) throw new Refusal(400, 'code', 'Enter the code from the e-mail.');
-      const s = await session(await anon('/auth/v1/verify', { type: 'email', email, token: code }));
-      if (!s) throw new Refusal(401, 'code', 'Wrong or expired code.');
+      const r = await anon('/auth/v1/verify', { type: 'email', email, token: code });
+      if (!r.ok) {
+        await grund(r, 'verify');
+        if (r.status === 429) throw new Refusal(429, 'rate', 'Too many attempts. Wait a minute.');
+        if (r.status >= 500) throw new Refusal(502, 'auth', 'The sign-in service did not answer. Try the same code again.');
+      }
+      const s = await session(r);
+      if (!s) throw new Refusal(401, 'code', 'Wrong or expired code. Only the code from the newest e-mail works.');
       return send(res, 200, s);
     }
     if (step === 'signup' || step === 'password') {

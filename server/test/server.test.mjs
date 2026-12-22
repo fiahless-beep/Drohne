@@ -99,6 +99,21 @@ test('Anmeldung: Code anfordern, einlösen, erneuern', async () => {
   assert.equal((await post(app, '/v1/auth/refresh', { refresh_token: 'r1' })).json.refresh_token, 'r2');
 });
 
+test('Anmeldung: der echte Grund steht im Protokoll, ohne Adresse und Code; Grenzen werden richtig benannt', async () => {
+  let antwort; const log = [];
+  const f = async () => new Response(JSON.stringify(antwort[1]), { status: antwort[0], headers: { 'content-type': 'application/json' } });
+  const app = makeApp(cfg, f, m => log.push(m));
+  antwort = [403, { code: 403, error_code: 'otp_expired', msg: 'Token has expired or is invalid for a@b.co' }];
+  const v = await post(app, '/v1/auth/verify', { email: 'a@b.co', code: '987654' });
+  assert.equal(v.status, 401); assert.match(v.json.error.message, /newest e-mail/);
+  assert.match(log[0], /auth verify: 403 otp_expired/); assert.ok(!log[0].includes('987654') && !log[0].includes('a@b.co'));
+  antwort = [500, {}]; assert.equal((await post(app, '/v1/auth/verify', { email: 'a@b.co', code: '987654' })).status, 502);
+  antwort = [429, { error_code: 'over_email_send_rate_limit', msg: 'For security purposes, you can only request this after 42 seconds.' }];
+  assert.match((await post(app, '/v1/auth/start', { email: 'a@b.co' })).json.error.message, /Wait a minute/);
+  antwort = [429, { error_code: 'over_email_send_rate_limit', msg: 'email rate limit exceeded' }];
+  assert.match((await post(app, '/v1/auth/start', { email: 'a@b.co' })).json.error.message, /No more codes this hour/);
+});
+
 test('Anmeldung: zu viele Versuche werden gebremst', async () => {
   const w = world(); const app = makeApp({ ...cfg, AUTH_PER_MIN: 2 }, w.f);
   await post(app, '/v1/auth/refresh', { refresh_token: 'x' }); await post(app, '/v1/auth/refresh', { refresh_token: 'x' });
