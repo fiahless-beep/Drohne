@@ -1,0 +1,932 @@
+{
+ "name": "Molenende Vermessung V2 B",
+ "beschreibung": "Vermessung rund um das Molenende, Akku 2 von 2, Ost: Mole und Schiffe. Sechs Bahnen längs der Mole auf 24 m, die äußere schräg zur Mole, die übrigen senkrecht nach unten; die Bahn über der Mole fliegen beide Akkus. Nur bei Tageslicht, nur nach bestandenem Test und Kreis. Vorher prüfen: kein Mast und kein Kran höher als 15 m im Fluggebiet.",
+ "speed": 4,
+ "rcLost": "continue",
+ "transitHoehe": 24,
+ "hinderniserkennung": "aus",
+ "start": {
+  "lat": 38.739874,
+  "lon": -9.099342
+ },
+ "waypoints": [
+  {
+   "lat": 38.739519,
+   "lon": -9.098917,
+   "h": 24,
+   "photo": true,
+   "yaw": 295,
+   "pitch": -50,
+   "hover": 0
+  },
+  {
+   "lat": 38.739584,
+   "lon": -9.098879,
+   "h": 24,
+   "photo": true,
+   "yaw": 295,
+   "pitch": -50,
+   "hover": 0
+  },
+  {
+   "lat": 38.73965,
+   "lon": -9.09884,
+   "h": 24,
+   "photo": true,
+   "yaw": 295,
+   "pitch": -50,
+   "hover": 0
+  },
+  {
+   "lat": 38.739716,
+   "lon": -9.098801,
+   "h": 24,
+   "photo": true,
+   "yaw": 295,
+   "pitch": -50,
+   "hover": 0
+  },
+  {
+   "lat": 38.739781,
+   "lon": -9.098762,
+   "h": 24,
+   "photo": true,
+   "yaw": 295,
+   "pitch": -50,
+   "hover": 0
+  },
+  {
+   "lat": 38.739847,
+   "lon": -9.098723,
+   "h": 24,
+   "photo": true,
+   "yaw": 295,
+   "pitch": -50,
+   "hover": 0
+  },
+  {
+   "lat": 38.739912,
+   "lon": -9.098684,
+   "h": 24,
+   "photo": true,
+   "yaw": 295,
+   "pitch": -50,
+   "hover": 0
+  },
+  {
+   "lat": 38.739978,
+   "lon": -9.098645,
+   "h": 24,
+   "photo": true,
+   "yaw": 295,
+   "pitch": -50,
+   "hover": 0
+  },
+  {
+   "lat": 38.740044,
+   "lon": -9.098606,
+   "h": 24,
+   "photo": true,
+   "yaw": 295,
+   "pitch": -50,
+   "hover": 0
+  },
+  {
+   "lat": 38.740109,
+   "lon": -9.098567,
+   "h": 24,
+   "photo": true,
+   "yaw": 295,
+   "pitch": -50,
+   "hover": 0
+  },
+  {
+   "lat": 38.740175,
+   "lon": -9.098528,
+   "h": 24,
+   "photo": true,
+   "yaw": 295,
+   "pitch": -50,
+   "hover": 0
+  },
+  {
+   "lat": 38.74024,
+   "lon": -9.098489,
+   "h": 24,
+   "photo": true,
+   "yaw": 295,
+   "pitch": -50,
+   "hover": 0
+  },
+  {
+   "lat": 38.740306,
+   "lon": -9.09845,
+   "h": 24,
+   "photo": true,
+   "yaw": 295,
+   "pitch": -50,
+   "hover": 0
+  },
+  {
+   "lat": 38.740372,
+   "lon": -9.098411,
+   "h": 24,
+   "photo": true,
+   "yaw": 295,
+   "pitch": -50,
+   "hover": 0
+  },
+  {
+   "lat": 38.740437,
+   "lon": -9.098372,
+   "h": 24,
+   "photo": true,
+   "yaw": 295,
+   "pitch": -50,
+   "hover": 0
+  },
+  {
+   "lat": 38.740503,
+   "lon": -9.098333,
+   "h": 24,
+   "photo": true,
+   "yaw": 295,
+   "pitch": -50,
+   "hover": 0
+  },
+  {
+   "lat": 38.740568,
+   "lon": -9.098294,
+   "h": 24,
+   "photo": true,
+   "yaw": 295,
+   "pitch": -50,
+   "hover": 0
+  },
+  {
+   "lat": 38.740607,
+   "lon": -9.098399,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740541,
+   "lon": -9.098438,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740475,
+   "lon": -9.098477,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.74041,
+   "lon": -9.098516,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740344,
+   "lon": -9.098555,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740279,
+   "lon": -9.098594,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740213,
+   "lon": -9.098632,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740147,
+   "lon": -9.098671,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740082,
+   "lon": -9.09871,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740016,
+   "lon": -9.098749,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.739951,
+   "lon": -9.098788,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.739885,
+   "lon": -9.098827,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.739819,
+   "lon": -9.098866,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.739754,
+   "lon": -9.098905,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.739688,
+   "lon": -9.098944,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.739623,
+   "lon": -9.098983,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.739557,
+   "lon": -9.099022,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.739595,
+   "lon": -9.099126,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.739661,
+   "lon": -9.099087,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.739727,
+   "lon": -9.099048,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.739792,
+   "lon": -9.099009,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.739858,
+   "lon": -9.09897,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.739923,
+   "lon": -9.098932,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.739989,
+   "lon": -9.098893,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740054,
+   "lon": -9.098854,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.74012,
+   "lon": -9.098815,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740186,
+   "lon": -9.098776,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740251,
+   "lon": -9.098737,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740317,
+   "lon": -9.098698,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740382,
+   "lon": -9.098659,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740448,
+   "lon": -9.09862,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740514,
+   "lon": -9.098581,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740579,
+   "lon": -9.098542,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740645,
+   "lon": -9.098503,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740683,
+   "lon": -9.098608,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740617,
+   "lon": -9.098647,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740552,
+   "lon": -9.098685,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740486,
+   "lon": -9.098724,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740421,
+   "lon": -9.098763,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740355,
+   "lon": -9.098802,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740289,
+   "lon": -9.098841,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740224,
+   "lon": -9.09888,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740158,
+   "lon": -9.098919,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740093,
+   "lon": -9.098958,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740027,
+   "lon": -9.098997,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.739962,
+   "lon": -9.099036,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.739896,
+   "lon": -9.099075,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.73983,
+   "lon": -9.099114,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.739765,
+   "lon": -9.099153,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.739699,
+   "lon": -9.099192,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.739634,
+   "lon": -9.099231,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.739672,
+   "lon": -9.099335,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.739737,
+   "lon": -9.099296,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.739803,
+   "lon": -9.099257,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.739869,
+   "lon": -9.099218,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.739934,
+   "lon": -9.099179,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.74,
+   "lon": -9.09914,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740065,
+   "lon": -9.099101,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740131,
+   "lon": -9.099062,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740197,
+   "lon": -9.099023,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740262,
+   "lon": -9.098985,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740328,
+   "lon": -9.098946,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740393,
+   "lon": -9.098907,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740459,
+   "lon": -9.098868,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740524,
+   "lon": -9.098829,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.74059,
+   "lon": -9.09879,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740656,
+   "lon": -9.098751,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740721,
+   "lon": -9.098712,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740759,
+   "lon": -9.098816,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740694,
+   "lon": -9.098855,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740628,
+   "lon": -9.098894,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740563,
+   "lon": -9.098933,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740497,
+   "lon": -9.098972,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740432,
+   "lon": -9.099011,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740366,
+   "lon": -9.09905,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.7403,
+   "lon": -9.099089,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740235,
+   "lon": -9.099128,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740169,
+   "lon": -9.099167,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740104,
+   "lon": -9.099206,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.740038,
+   "lon": -9.099245,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.739972,
+   "lon": -9.099284,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.739907,
+   "lon": -9.099323,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.739841,
+   "lon": -9.099361,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.739776,
+   "lon": -9.0994,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  },
+  {
+   "lat": 38.73971,
+   "lon": -9.099439,
+   "h": 24,
+   "photo": true,
+   "yaw": 25,
+   "pitch": -90,
+   "hover": 0
+  }
+ ]
+}
