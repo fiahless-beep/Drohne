@@ -11,6 +11,10 @@ def save(f,name,text,speed,w):
   json.dump(dict(name=name,beschreibung=text,speed=speed,rcLost='continue',transitHoehe=H,hinderniserkennung='aus',start=dict(lat=LA,lon=LO),waypoints=w),open('plaene/'+f,'w'),ensure_ascii=False,indent=1)
 save('molenende-test-v1.json','Molenende Test V1','Erst dieser Test, dann die Vermessung: auf 24 m, 75 m nach Osten über das Wasser, dort auf 17 m und 40 s schweben. In dieser Zeit STOP drücken: Die Drohne muss auf 24 m steigen, nicht höher, und auf dieser Höhe heimfliegen. Ohne STOP kommt sie von selbst zurück. Nur bei Tageslicht.',2,
   [W(0,25,H,90,-30,hover=5),W(0,75,17,90,-30,hover=40),W(0,25,H,90,-30,photo=False)])
+k=[]
+for i in range(9):  # Kreis um 60 m östlich, Radius 20 m, Beginn auf der Molenseite, Blick zur Mitte
+  t=math.radians(270+45*i);k.append(W(20*math.cos(t),60+20*math.sin(t),H,math.degrees(t)+180,-40,photo=i<8))
+save('molenende-kreis-v1.json','Molenende Kreis V1','Zweiter kleiner Testflug nach bestandenem Molenende Test V1: ein Kreis mit 20 m Radius auf 24 m über dem offenen Wasser, 60 m östlich der Mole, 8 Fotos, dann von selbst zurück. Nur bei Tageslicht.',3,k)
 w=[]
 for i,o in enumerate((-60,-40,-20,0,20,40,60)):
   ss=list(range(-20,171,14));ss=ss if i%2==0 else ss[::-1]
