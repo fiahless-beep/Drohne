@@ -1,9 +1,11 @@
-"""ENTWURF, nicht geflogen: Vermessung und Film am Hafen Marvila (Tejo), nur über Wasser. Vor einem Flug: AAN-Genehmigung, Zone prüfen, App-Mindesthöhe 30 m beachten.
+"""ENTWURF, nicht geflogen: Vermessung und Film am Hafen Marvila (Tejo), nur über Wasser. Vor einem Flug: AAN-Genehmigung, Zone prüfen, braucht einen Build mit plan/Tiefflug.kt (sonst Transit 30 m und Heimflug 88 m).
+Höhen gelten über dem Molendeck, das rund 3,5 m über dem Wasser liegt, bei Ebbe mehr: deshalb höchstens HMAX = 24 m, also unter 30 m über Wasser.
 Aufruf aus dem Repo-Ordner: python3 tools/plan_tejo_hafen.py (schreibt zwei JSON-Dateien in den aktuellen Ordner)."""
 import struct,math,json,numpy as np
 b=open('app/src/main/assets/hoehen.bin','rb').read()
 lat0,lon0,dlat,dlon,rows,cols=struct.unpack("<ddddii",b[4:44]);n=rows*cols
 T=np.frombuffer(b[44:44+2*n],"<i2").reshape(rows,cols)/10;S=np.frombuffer(b[44+2*n:44+4*n],"<i2").reshape(rows,cols)/10
+HMAX=24
 START=(38.73985,-9.09943); A=(38.73796,-9.10022)
 ky=111200;kx=111320*math.cos(math.radians(38.738))
 u=(-math.cos(math.radians(24)),-math.sin(math.radians(24)));nn=(-math.sin(math.radians(24)),math.cos(math.radians(24))) # (N,E): suedwaerts, vom Kai weg
@@ -15,10 +17,10 @@ def surf(p,rad):
 def dist(a,c):return math.hypot((a[0]-c[0])*ky,(a[1]-c[1])*kx)
 def brg(a,c):return math.degrees(math.atan2((c[1]-a[1])*kx,(c[0]-a[0])*ky))%360
 print('Oberflaeche Pierkopf Sued',[round(surf(Q(s,-12),8),1) for s in(-126,-100,-60,-20)])
-def W(p,h,yaw,pitch,**k):return dict(lat=round(p[0],6),lon=round(p[1],6),h=round(h,1),photo=k.pop('photo',False),yaw=round(yaw%360,1),pitch=round(pitch,1),**k)
+def W(p,h,yaw,pitch,**k):return dict(lat=round(p[0],6),lon=round(p[1],6),h=round(min(h,HMAX),1),photo=k.pop('photo',False),yaw=round(yaw%360,1),pitch=round(pitch,1),**k)
 def pack(name,desc,wps,speed):
-  P=dict(name=name,beschreibung=desc,speed=speed,rcLost='continue',transitHoehe=30,hinderniserkennung='aus',start=dict(lat=START[0],lon=START[1]),waypoints=wps)
-  pts=[(START,30)]+[((w['lat'],w['lon']),w['h']) for w in wps];pts=[pts[0],(pts[1][0],30)]+pts[1:]+[(pts[-1][0],30),(START,30)]
+  P=dict(name=name,beschreibung=desc,speed=speed,rcLost='continue',transitHoehe=HMAX,hinderniserkennung='aus',start=dict(lat=START[0],lon=START[1]),waypoints=wps)
+  pts=[(START,HMAX)]+[((w['lat'],w['lon']),w['h']) for w in wps];pts=[pts[0],(pts[1][0],HMAX)]+pts[1:]+[(pts[-1][0],HMAX),(START,HMAX)]
   worst=99;L=0
   for (a,ha),(c,hc) in zip(pts,pts[1:]):
     d=dist(a,c);L+=d;m=max(1,int(d/2))
@@ -31,8 +33,8 @@ CAM=294
 # Vermessung
 v=[]
 for s in range(-110,211,14):v.append(W(Q(s,55),18,CAM,-12,photo=True,hover=0))
-for i,s in enumerate(range(210,-111,-14)):v.append(W(Q(s,70),26,CAM+(22 if i%2 else -22),-22,photo=True,hover=0))
-P1=pack('Tejo Hafen Vermessung V1','Akku 1, Vermessung des Hafengeländes vom Wasser aus: zwei Bahnen vor der Kaikante, 55 m und 70 m entfernt, auf 18 m und 26 m Höhe über dem Start, Kamera schräg auf Kai, Halle, Schiff und Silos. Nie über Kai oder Schiff, weil dort Kräne stehen, die im Höhenmodell fehlen. Start auf dem Molenkopf Poço do Bispo.',v,4)
+for i,s in enumerate(range(210,-111,-14)):v.append(W(Q(s,70),HMAX,CAM+(22 if i%2 else -22),-22,photo=True,hover=0))
+P1=pack('Tejo Hafen Vermessung V1','Akku 1, Vermessung des Hafengeländes vom Wasser aus: zwei Bahnen vor der Kaikante, 55 m und 70 m entfernt, auf 18 m und 24 m Höhe über dem Start, Kamera schräg auf Kai, Halle, Schiff und Silos. Nie über Kai oder Schiff, weil dort Kräne stehen, die im Höhenmodell fehlen. Start auf dem Molenkopf Poço do Bispo.',v,4)
 # Video (Sonne ca. 238 Grad, tief)
 w=[]
 def clip(L):

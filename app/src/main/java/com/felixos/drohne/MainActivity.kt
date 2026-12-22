@@ -147,6 +147,8 @@ class MainActivity : AppCompatActivity() {
         super.onResume(); mapPanel.onResume()
         // Nach dem Erlauben von „All files access“ kommt man hierher zurück: Kopie abgleichen bzw. Plätze zurückholen.
         try { StartPlaces.syncMirror(this)?.let { n -> if (n > 0) info("Start places restored", "$n remembered start place(s) came back from the phone storage.") } } catch (_: Throwable) {}
+        // Zurück aus der Mail-App: das Fenster für den Code steht wieder da. Nie über einem laufenden Flug.
+        if (!DroneManager.state.flying) anmeldung.weiter()
     }
     override fun onNewIntent(intent: android.content.Intent) { super.onNewIntent(intent); setIntent(intent); handleTokenLink(intent); kontoLink(intent) }
 
@@ -170,7 +172,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
     override fun onPause() { mapPanel.onPause(); super.onPause() }
-    override fun onDestroy() { if (FlugSitzung.anzeige === anzeige) FlugSitzung.anzeige = null; super.onDestroy() }
+    override fun onDestroy() { anmeldung.abbauen(); if (FlugSitzung.anzeige === anzeige) FlugSitzung.anzeige = null; super.onDestroy() }
 
     override fun onStop() {
         cockpit.stopp()
@@ -321,18 +323,9 @@ class MainActivity : AppCompatActivity() {
                 .setNeutralButton("Sign out") { _, _ -> Konto.abmelden(); DroneManager.log("Skytac account signed out") }.show()
             return
         }
-        AlertDialog.Builder(this).setTitle("Skytac account")
-            .setItems(arrayOf("Continue with Google", "Sign in with e-mail and password", "Create an account", "Forgot password: sign in with a code")) { _, i ->
-                when (i) {
-                    0 -> try { startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(Konto.googleAdresse()))) }
-                         catch (t: Throwable) { info("Skytac account", "No browser found on this phone.") }
-                    1 -> kontoPasswort(neu = false)
-                    2 -> kontoPasswort(neu = true)
-                    else -> kontoMail()
-                }
-            }
-            .setNegativeButton("Cancel", null).show()
+        anmeldung.starten()
     }
+    private val anmeldung by lazy { KontoAnmeldung(this) { t, m -> DroneManager.log("Skytac account signed in"); info(t, m) } }
 
     /** Rückweg aus dem Browser nach der Anmeldung mit Google. */
     private fun kontoLink(i: android.content.Intent?) {
@@ -344,51 +337,6 @@ class MainActivity : AppCompatActivity() {
         Thread { val fehler = Konto.googleFertig(code); runOnUiThread {
             if (fehler != null) info("Skytac account", fehler) else { DroneManager.log("Skytac account signed in"); info("Skytac account", "Signed in as ${Konto.email ?: "your Google account"}.") }
         } }.start()
-    }
-
-    private fun kontoPasswort(neu: Boolean) {
-        val mail = android.widget.EditText(this).apply { hint = "you@example.com"; inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS }
-        val pw = android.widget.EditText(this).apply { hint = if (neu) "Password (8 characters or more)" else "Password"; inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD }
-        val feld = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.VERTICAL; setPadding(48, 8, 48, 0); addView(mail); addView(pw) }
-        AlertDialog.Builder(this).setTitle(if (neu) "Create an account" else "Sign in")
-            .setView(feld)
-            .setPositiveButton(if (neu) "Create" else "Sign in") { _, _ ->
-                val adresse = mail.text.toString().trim(); val passwort = pw.text.toString()
-                Thread {
-                    val r = if (neu) Konto.registrieren(adresse, passwort) else Konto.mitPasswort(adresse, passwort)
-                    runOnUiThread { when {
-                        neu && r == null -> kontoCode(adresse)
-                        r.isNullOrEmpty() -> { DroneManager.log("Skytac account signed in"); info("Skytac account", "Signed in as $adresse.") }
-                        else -> info("Skytac account", r)
-                    } }
-                }.start()
-            }
-            .setNegativeButton("Cancel", null).show()
-    }
-
-    private fun kontoMail() {
-        val mail = android.widget.EditText(this).apply { hint = "you@example.com"; inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS }
-        AlertDialog.Builder(this).setTitle("Sign in with a code")
-            .setMessage("Enter your e-mail address. We send a code to it.")
-            .setView(mail)
-            .setPositiveButton("Send code") { _, _ ->
-                val adresse = mail.text.toString().trim()
-                Thread { val fehler = Konto.codeAnfordern(adresse); runOnUiThread { if (fehler != null) info("Skytac account", fehler) else kontoCode(adresse) } }.start()
-            }
-            .setNegativeButton("Cancel", null).show()
-    }
-
-    private fun kontoCode(adresse: String) {
-        val code = android.widget.EditText(this).apply { hint = "Code"; inputType = android.text.InputType.TYPE_CLASS_NUMBER }
-        AlertDialog.Builder(this).setTitle("Enter the code")
-            .setMessage("We sent a code to $adresse. It can take a minute.")
-            .setView(code)
-            .setPositiveButton("Sign in") { _, _ ->
-                Thread { val fehler = Konto.codeEinloesen(adresse, code.text.toString()); runOnUiThread {
-                    if (fehler != null) { info("Skytac account", fehler) } else { DroneManager.log("Skytac account signed in"); info("Skytac account", "Signed in as $adresse.") }
-                } }.start()
-            }
-            .setNegativeButton("Cancel", null).show()
     }
 
     private fun telemetryText(s: DroneState): String = FlugSitzung.telemetryText(s)
@@ -430,7 +378,7 @@ class MainActivity : AppCompatActivity() {
         val why = inp?.optString("why").orEmpty()
         fun point(): LatLon? = if (!hadImage || inp == null) null else groundPoint((inp.optDouble("x", 0.5) * video.width).toFloat(), (inp.optDouble("y", 0.5) * video.height).toFloat(), video.width.coerceAtLeast(1), video.height.coerceAtLeast(1))
         val loc = DroneManager.state.location
-        val h = Math.round(loc?.altitude ?: 0.0).toDouble().coerceIn(MissionController.TRANSIT_HEIGHT_M, 118.0)
+        val h = Math.round(loc?.altitude ?: 0.0).toDouble().coerceIn(MissionController.mindestHoeheM, 118.0)
         val action: Pair<String, () -> Unit>? = when (r.command) {
             "look_closer" -> point()?.let { p -> "Look closer" to { if (canPick() && (loc?.altitude ?: 0.0) >= 10) FlugSitzung.umwegNahsicht(p, h) else info("Not possible now", "The drone must hover at 10 m or higher.") } }
             "photo_circle" -> point()?.let { p -> val rad = if ((inp?.optDouble("radius_m", 30.0) ?: 30.0) >= 40) 50.0 else 30.0

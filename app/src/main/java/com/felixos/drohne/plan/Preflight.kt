@@ -42,6 +42,8 @@ object Preflight {
         val cameraFreeMb: Int? = null,
         val rthHeightM: Double,
         val transitHeightM: Double,
+        /** So weit darf der Startpunkt seit der Planprüfung gewandert sein; beim Tiefflug nur so weit wie die mitgeprüfte Breite. */
+        val homeShiftMaxM: Double = 30.0,
         /** Lag der vorbereitete Plan ganz im Höhenmodell? */
         val terrainCovered: Boolean,
         /** Startpunkt, mit dem der Plan vorbereitet wurde. */
@@ -95,7 +97,7 @@ object Preflight {
         if (home == null) add("Home point not set yet")
         else if (m != null) {
             val ph = l.preparedHome
-            if (ph == null || Geo.distance(home, ph) > 30) add("Plan was prepared without this home point (transit, building guard) → reload the plan")
+            if (ph == null || Geo.distance(home, ph) > l.homeShiftMaxM) add("Plan was prepared without this home point (transit, building guard) → reload the plan")
             m.plannedStart?.let { if (Geo.distance(home, it) > 50) add("Plan was checked for a start point ${Geo.distance(home, it).toInt()} m from here (max. 50 m). Go to the planned start or have the plan checked again.") }
         }
     }

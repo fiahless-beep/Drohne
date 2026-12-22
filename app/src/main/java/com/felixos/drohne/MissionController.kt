@@ -57,7 +57,7 @@ object MissionController {
     /** Everything prepare() changes, so a rejected detour leaves the paused plan untouched. */
     class Snapshot(val kmz: File?, val mission: Mission?, val conflicts: List<com.felixos.drohne.plan.Obstacles.Conflict>, val terrain: List<com.felixos.drohne.plan.Terrain.Conflict>,
                    val home: LatLon?, val above: Double, val uploaded: Boolean, val rth: Double, val tail: Boolean, val pre: Int, val text: String,
-                   val returnProblems: List<String>, val homeLeg: Boolean, val covered: Boolean, val keepOut: List<String>)
+                   val returnProblems: List<String>, val homeLeg: Boolean, val covered: Boolean, val keepOut: List<String>, val transit: Double, val low: Boolean)
     /** Die Drohne war aus (Akkuwechsel): was hochgeladen war, gilt nicht mehr als auf der Drohne. */
     fun planVerloren() { uploaded = false }
     /** Den vorbereiteten Plan ganz vergessen (sein Brief wurde verworfen): nichts mehr hochzuladen, nichts mehr zu starten. */
@@ -67,10 +67,10 @@ object MissionController {
         conflicts = emptyList(); terrainConflicts = emptyList(); returnProblems = emptyList(); keepOutConflicts = emptyList(); preCount = 0
         show("No plan")
     }
-    fun snapshot() = Snapshot(currentKmz, currentMission, conflicts, terrainConflicts, preparedHome, startAboveGroundM, uploaded, rthHeightM, landingTail, preCount, stateText, returnProblems, homeLegChecked, terrainCovered, keepOutConflicts)
+    fun snapshot() = Snapshot(currentKmz, currentMission, conflicts, terrainConflicts, preparedHome, startAboveGroundM, uploaded, rthHeightM, landingTail, preCount, stateText, returnProblems, homeLegChecked, terrainCovered, keepOutConflicts, transitM, tiefflug)
     fun restore(s: Snapshot) { currentKmz = s.kmz; currentMission = s.mission; conflicts = s.conflicts; terrainConflicts = s.terrain; preparedHome = s.home
         startAboveGroundM = s.above; uploaded = s.uploaded; rthHeightM = s.rth; landingTail = s.tail; preCount = s.pre
-        returnProblems = s.returnProblems; homeLegChecked = s.homeLeg; terrainCovered = s.covered; keepOutConflicts = s.keepOut; show(s.text) }
+        returnProblems = s.returnProblems; homeLegChecked = s.homeLeg; terrainCovered = s.covered; keepOutConflicts = s.keepOut; transitM = s.transit; tiefflug = s.low; show(s.text) }
     fun say(text: String) = show(text)
     val hasLandingTail: Boolean get() = landingTail
     /** Return-path problems (surface between a waypoint and home higher than any allowed return height). */
@@ -208,6 +208,12 @@ object MissionController {
      */
     /** Sichere Transithöhe: Anflug und Rückweg nie unter dieser Höhe (Absturz 7.11.: 12 m gegen Gebäude). */
     const val TRANSIT_HEIGHT_M = 30.0
+    /** Transithöhe des vorbereiteten Plans; unter 30 m nur bei einem geprüften Tiefflug (plan/Tiefflug.kt). */
+    var transitM = TRANSIT_HEIGHT_M; private set
+    /** Der vorbereitete Plan bleibt samt Anflug, Rückweg und Heimflug unter 30 m. */
+    var tiefflug = false; private set
+    /** Mindesthöhe für Umwege im Flug: 30 m, bei einem Tiefflug dessen Transithöhe. */
+    val mindestHoeheM: Double get() = if (tiefflug) transitM else TRANSIT_HEIGHT_M
     /** Tempo-Regeln (Felix 8.11.): unter Transithöhe max. 4 m/s, im Transit max. 5 m/s; nahe Gebäuden gedrosselt bis 1,5 m/s am 8-m-Abstand. */
     const val LOW_SPEED_MAX = 4.0
     const val TRANSIT_SPEED_MAX = 5.0
@@ -270,12 +276,16 @@ object MissionController {
         // Gelände: Gebäudehöhen gelten über dem Boden des Gebäudes, Flughöhen über dem Start → Dachhöhe relativ zum Start (Lissabon: 48 m Gefälle sind normal)
         val city = if (home != null && com.felixos.drohne.plan.Terrain.loaded) city0.map { it.copy(groundRelM = (com.felixos.drohne.plan.Terrain.riseM(home, it.polygon[0]) ?: 0.0) - above) } else city0
         if (city !== city0 && city.isNotEmpty()) DroneManager.log("Gelände: Gebäude ${String.format(java.util.Locale.GERMANY, "%.0f", city.minOf { it.groundRelM })} bis ${String.format(java.util.Locale.GERMANY, "%+.0f", city.maxOf { it.groundRelM })} m gegenüber dem Start")
-        val m0 = if (city.isNotEmpty()) mB.copy(obstacles = mB.obstacles + city).also { DroneManager.log("Gebäudedatenbank: ${city.size} Gebäude im Umkreis der Strecke") }
+        val m00 = if (city.isNotEmpty()) mB.copy(obstacles = mB.obstacles + city).also { DroneManager.log("Gebäudedatenbank: ${city.size} Gebäude im Umkreis der Strecke") }
             else mB.also { if (com.felixos.drohne.plan.Buildings.loaded) DroneManager.log("Gebäudedatenbank: kein Gebäude im Umkreis (außerhalb Lissabon?)") else DroneManager.log("Gebäudedatenbank nicht geladen") }
         // Absturz 7.11.: die Drohne steigt beim Start nur bis zur Höhe des ersten Punkts und fliegt dann gerade.
         // Deshalb: erster Punkt = senkrecht über dem Startpunkt auf Transithöhe (unabhängig von takeOffSecurityHeight),
         // dann über den ersten Missionspunkt, dort absteigen; am Ende wieder hoch und über den Startpunkt (Heimflug = nur Abstieg).
-        val transit = maxOf(TRANSIT_HEIGHT_M, m0.transitHeightM ?: m0.waypoints.maxOf { it.heightM })  // Plan darf eine eigene Transithöhe setzen (Hügelziele: nicht auf die höchste Planhöhe steigen)
+        // Umwege und Restpläne aus einem Tiefflug heraus bleiben ebenfalls unten.
+        val m0 = if (mIn0.startFromCurrent && tiefflug && m00.transitHeightM == null) m00.copy(transitHeightM = transitM) else m00
+        val tief = if (home != null && com.felixos.drohne.plan.Tiefflug.gewollt(m0, above)) com.felixos.drohne.plan.Tiefflug.rechnen(m0, home) else null
+        tief?.ablehnung?.let { return reject(it) }
+        val transit = tief?.transitM ?: maxOf(TRANSIT_HEIGHT_M, m0.transitHeightM ?: m0.waypoints.maxOf { it.heightM })  // Plan darf eine eigene Transithöhe setzen (Hügelziele: nicht auf die höchste Planhöhe steigen)
         val m1 = run {   // immer: Pläne über Missions.MAX_PLAN_WAYPOINTS sind oben schon abgelehnt
             val first = m0.waypoints.first(); val last = m0.waypoints.last()
             val a0 = DroneManager.state.location?.takeIf { (above > 0.1 || mIn0.startFromCurrent) && DroneManager.state.flying && it.latitude != 0.0 }?.let { LatLon(it.latitude, it.longitude) }
@@ -312,7 +322,9 @@ object MissionController {
         val m = m1.copy(waypoints = wps, speedMs = minOf(m1.speedMs, TRANSIT_SPEED_MAX))
         val slow = wps.filter { (it.speedMs ?: 99.0) < LOW_SPEED_MAX - 0.1 }
         DroneManager.log("Tempo: max ${m.speedMs} m/s" + if (slow.isNotEmpty()) ", ${slow.size} Abschnitte nahe Gebäuden gedrosselt (min ${String.format(java.util.Locale.GERMANY, "%.1f", slow.minOf { it.speedMs!! })} m/s)" else "")
-        rthHeightM = maxOf(transit, (m.obstacles.maxOfOrNull { it.topM } ?: 0.0) + com.felixos.drohne.plan.Obstacles.CLEARANCE_M).coerceIn(20.0, 120.0)
+        transitM = transit; tiefflug = tief != null
+        if (tief != null) DroneManager.log("TIEFFLUG: Anflug und Rückweg ${transit.toInt()} m, Heimflug ${tief.heimflugM.toInt()} m, jeder Heimweg gegen Höhenmodell und Gebäude geprüft. Kräne und Schiffe kennt das Modell nicht.")
+        rthHeightM = tief?.heimflugM ?: maxOf(transit, (m.obstacles.maxOfOrNull { it.topM } ?: 0.0) + com.felixos.drohne.plan.Obstacles.CLEARANCE_M).coerceIn(20.0, 120.0)
         // Return path from EVERY waypoint against the LiDAR surface (signal loss, STOP, battery turn-back mid-plan):
         // raise the return height until the straight line home clears roofs and trees by the safety margin.
         returnProblems = emptyList()

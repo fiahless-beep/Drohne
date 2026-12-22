@@ -103,5 +103,7 @@ dependencies {
     // Kleine Karte (OpenStreetMap-Kacheln): Drohne, Startpunkt, Wegpunkte, Handy
     implementation("org.osmdroid:osmdroid-android:6.1.18")
     testImplementation("junit:junit:4.13.2")
+    // Fenster und App-Wechsel ohne Gerät prüfen (KontoAnmeldungTest).
+    testImplementation("org.robolectric:robolectric:4.14.1")
     testImplementation("org.json:json:20231013")
 }

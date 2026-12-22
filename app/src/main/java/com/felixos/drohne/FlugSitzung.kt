@@ -176,6 +176,7 @@ object FlugSitzung : Aktionen {
             keepOutConflicts = sperrzoneJetzt(home?.takeIf { it.latitude != 0.0 }?.let { LatLon(it.latitude, it.longitude) }), bypass = DroneManager.bypass,
             cameraFreeMb = if (s.connected) { FlightReport.refreshStorage(); FlightReport.activeFreeMb } else null,
             rthHeightM = MissionController.rthHeightM, transitHeightM = MissionController.TRANSIT_HEIGHT_M,
+            homeShiftMaxM = if (MissionController.tiefflug) com.felixos.drohne.plan.Obstacles.MARGIN_M else 30.0,
             terrainCovered = MissionController.terrainCovered, preparedHome = MissionController.preparedHome,
             nowMs = System.currentTimeMillis())
     }
@@ -298,12 +299,12 @@ object FlugSitzung : Aktionen {
         val d = Geo.distance(LatLon(loc.latitude, loc.longitude), p).toInt()
         if (loc.altitude < 10) return null to ("Too low" to "Subjects can be picked from 10 m above the start point. The drone is at ${loc.altitude.toInt()} m.")
         if (d > 400) return null to ("Too far" to "The point is $d m away (max. 400 m).")
-        val h = Math.round(loc.altitude).toDouble().coerceIn(MissionController.TRANSIT_HEIGHT_M, 118.0)
+        val h = Math.round(loc.altitude).toDouble().coerceIn(MissionController.mindestHoeheM, 118.0)
         return Motiv(p, d, h, surfaceRel(p)) to null
     }
 
     /** Flughöhe für einen Vorschlag des Copiloten: jetzige Höhe, mindestens Transit. */
-    fun hoeheFuerUmweg(): Double = Math.round(DroneManager.state.location?.altitude ?: 0.0).toDouble().coerceIn(MissionController.TRANSIT_HEIGHT_M, 118.0)
+    fun hoeheFuerUmweg(): Double = Math.round(DroneManager.state.location?.altitude ?: 0.0).toDouble().coerceIn(MissionController.mindestHoeheM, 118.0)
     fun hoehe(): Double = DroneManager.state.location?.altitude ?: 0.0
 
     private fun circle(p: LatLon, r: Double, h: Double, targetTop: Double): Mission {
@@ -762,7 +763,7 @@ object FlugSitzung : Aktionen {
             st == WaypointMissionExecuteState.INTERRUPTED -> "paused: Resume plan or STOP"
             s.landing -> "landing"
             !MissionController.executing && st != WaypointMissionExecuteState.RECOVERING -> if (MissionController.uploaded) "check list, then Start" else "upload the plan to the drone"
-            idx < 0 -> "climbing to transit height (${MissionController.TRANSIT_HEIGHT_M.toInt()} m)"
+            idx < 0 -> "climbing to transit height (${MissionController.transitM.toInt()} m)"
             else -> {
                 val w = m.waypoints.getOrNull(idx) ?: return "flying"
                 val next = m.waypoints.getOrNull(idx + 1)
@@ -872,7 +873,7 @@ object FlugSitzung : Aktionen {
             st == WaypointMissionExecuteState.RETURN_TO_START_POINT -> CockpitZustand.Phase.HEIMFLUG to "Returning home"
             s.landing -> CockpitZustand.Phase.LANDET to "Landing"
             MissionController.executing && flown != null && idx >= 0 -> CockpitZustand.Phase.PUNKT to "Point ${idx + 1}/${flown.waypoints.size}"
-            MissionController.executing -> CockpitZustand.Phase.STEIGT to "Climbing to ${MissionController.TRANSIT_HEIGHT_M.toInt()} m"
+            MissionController.executing -> CockpitZustand.Phase.STEIGT to "Climbing to ${MissionController.transitM.toInt()} m"
             paused -> CockpitZustand.Phase.PAUSIERT to "Paused"
             s.flying -> CockpitZustand.Phase.FLIEGT to "Flying"
             s.motorsOn -> CockpitZustand.Phase.MOTOREN_AN to "Motors on"
@@ -971,7 +972,7 @@ object FlugSitzung : Aktionen {
                 beiFunkabriss = (flown ?: m)?.let { rcLostText(it) },
                 brauchtProzent = if (m != null && home != null) Budget.estimate(m, home).neededPercent else null,
                 reserveProzent = Budget.RESERVE_PERCENT,
-                transitHoeheM = MissionController.TRANSIT_HEIGHT_M.toInt(),
+                transitHoeheM = MissionController.transitM.toInt(),
                 rueckkehrHoeheM = if (flown != null) MissionController.rthHeightM.toInt() else null,
                 akkuSatz = akkuSatz, akkuZuWeit = akkuZuWeit, vermessungSatz = vermessungSatz, vermessungEmpfohlen = vermessungEmpfohlen,
             ),

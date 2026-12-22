@@ -28,6 +28,18 @@ object Konto {
     fun creditsMerken(n: Int) { prefs()?.edit()?.putInt("credits", n)?.apply() }
     fun abmelden() { prefs()?.edit()?.clear()?.apply() }
 
+    // Ein verschickter Code wartet: überlebt App-Wechsel, Neuaufbau und Neustart (siehe KontoAnmeldung).
+    private const val CODE_GILT_MS = 60 * 60_000L
+    private fun codeGilt() = System.currentTimeMillis() - (prefs()?.getLong("code_seit", 0) ?: 0) in 0 until CODE_GILT_MS
+    /** Adresse, an die zuletzt ein Code ging, solange er gilt. */
+    val codeAdresse: String? get() = prefs()?.getString("code_mail", null)?.takeIf { codeGilt() }
+    /** Soll das Eingabefenster beim Zurückkommen wieder aufgehen? Nach einer Stunde nicht mehr. */
+    var codeFensterOffen: Boolean
+        get() = prefs()?.getBoolean("code_offen", false) == true && System.currentTimeMillis() - (prefs()?.getLong("code_offen_seit", 0) ?: 0) in 0 until CODE_GILT_MS
+        set(v) { prefs()?.edit()?.putBoolean("code_offen", v)?.putLong("code_offen_seit", System.currentTimeMillis())?.commit() }
+    fun codeVerschickt(mail: String) { prefs()?.edit()?.putString("code_mail", mail.trim())?.putLong("code_seit", System.currentTimeMillis())?.commit(); codeFensterOffen = true }
+    fun codeErledigt() { prefs()?.edit()?.remove("code_mail")?.remove("code_seit")?.remove("code_offen")?.remove("code_offen_seit")?.commit() }
+
     /** Antwort des Servers: Statuscode und JSON (leer, wenn keins kam). */
     class Antwort(val code: Int, val json: JSONObject) {
         val ok get() = code in 200..299
