@@ -1,0 +1,141 @@
+{
+ "name": "Tiefflug Test V1",
+ "beschreibung": "Testflug für den niedrigen Heimflug: auf 24 m, 75 m nach Osten, dort 40 s schweben. In dieser Zeit STOP drücken: Die Drohne muss auf 24 m heimfliegen und landen. Ohne STOP fliegt sie den Plan zu Ende und kommt von selbst zurück. Nur bei Tageslicht, nicht über Menschen.",
+ "speed": 2,
+ "rcLost": "continue",
+ "transitHoehe": 24,
+ "hinderniserkennung": "aus",
+ "start": {
+  "lat": 38.731108,
+  "lon": -9.155012
+ },
+ "hindernisse": [
+  {
+   "name": "Fahnenmast (Lage geschätzt)",
+   "h": 60.0,
+   "umriss": [
+    [
+     38.730816,
+     -9.155003
+    ],
+    [
+     38.73092,
+     -9.154815
+    ],
+    [
+     38.730517,
+     -9.154448
+    ],
+    [
+     38.730413,
+     -9.154635
+    ]
+   ]
+  },
+  {
+   "name": "Pfeiler West mit Gerüst",
+   "h": 38.0,
+   "umriss": [
+    [
+     38.73027,
+     -9.154666
+    ],
+    [
+     38.730327,
+     -9.154697
+    ],
+    [
+     38.730351,
+     -9.15477
+    ],
+    [
+     38.730327,
+     -9.154843
+    ],
+    [
+     38.73027,
+     -9.154874
+    ],
+    [
+     38.730213,
+     -9.154843
+    ],
+    [
+     38.730189,
+     -9.15477
+    ],
+    [
+     38.730213,
+     -9.154697
+    ]
+   ]
+  },
+  {
+   "name": "Pfeiler Ost mit Gerüst",
+   "h": 38.0,
+   "umriss": [
+    [
+     38.73057,
+     -9.154126
+    ],
+    [
+     38.730627,
+     -9.154157
+    ],
+    [
+     38.730651,
+     -9.15423
+    ],
+    [
+     38.730627,
+     -9.154303
+    ],
+    [
+     38.73057,
+     -9.154334
+    ],
+    [
+     38.730513,
+     -9.154303
+    ],
+    [
+     38.730489,
+     -9.15423
+    ],
+    [
+     38.730513,
+     -9.154157
+    ]
+   ]
+  }
+ ],
+ "waypoints": [
+  {
+   "lat": 38.731108,
+   "lon": -9.154724,
+   "h": 24,
+   "yaw": 90,
+   "pitch": -30,
+   "photo": true,
+   "hover": 5
+  },
+  {
+   "lat": 38.731108,
+   "lon": -9.154148,
+   "h": 24,
+   "yaw": 90,
+   "pitch": -30,
+   "photo": true,
+   "hover": 40
+  },
+  {
+   "lat": 38.731108,
+   "lon": -9.154724,
+   "h": 24,
+   "yaw": 90,
+   "pitch": -30,
+   "photo": false,
+   "hover": 0
+  }
+ ]
+}
