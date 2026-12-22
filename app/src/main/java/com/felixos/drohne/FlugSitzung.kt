@@ -368,10 +368,21 @@ object FlugSitzung : Aktionen {
         setPlanCard("${m.name} – uploading …", missionText)
         anzeige?.planUebernommen(vorschau = false)
         if (paused) { setBusy("Stopping the paused plan …"); MissionController.stop(prevId) }
+        // Ab hier zählt jeder STOP, jede Pause und jeder Stick: dann startet nichts mehr (3. Prüfung 22.12.2026, A1).
+        val b = MissionController.befehl
+        fun uebernommen(): Boolean {
+            if (MissionController.befehl == b) return false
+            if (!detour) waiting = vorigesWarten
+            setBusy(null); DroneManager.log("$what nicht gestartet: STOP, Pause oder Stick kam dazwischen")
+            MissionController.say("Not started: you took over."); setPlanCard("${m.name} – not started", ""); melden()
+            return true
+        }
         ui.postDelayed({
+            if (uebernommen()) return@postDelayed
             setBusy("Uploading $what to the drone …")
             MissionController.upload { up ->
                 aufUi {
+                    if (uebernommen()) return@aufUi
                     if (up) { setBusy("Starting $what …"); MissionController.start { ok -> aufUi {
                         if (ok) ui.postDelayed({ setBusy(null) }, 2500)
                         else { if (!detour) waiting = vorigesWarten; setBusy(null); info("Not started", "The drone keeps hovering. " + (if (waiting != null) "Press “Resume plan” to try again." else "Pick the subject again.")); melden() }
@@ -550,7 +561,9 @@ object FlugSitzung : Aktionen {
         DroneManager.log("Probebild: Fahrtanfang erreicht, Plan angehalten, Claude sieht das Bild an")
         MissionController.say("Framing check: Claude looks at the picture …")
         MissionController.pause()
+        val b = MissionController.befehl
         fun weiter(warum: String) {
+            if (MissionController.befehl != b) { DroneManager.log("Probebild: $warum, der Pilot hat inzwischen übernommen → Plan bleibt angehalten"); probeLaeuft = false; return }
             DroneManager.log("Probebild: $warum → Plan läuft unverändert weiter")
             MissionController.resume()
             // Wurde die Pause mitten in den Aktionen des Punkts ausgelöst, ist offen, ob die Drohne die Aufnahme noch selbst startet: sicherheitshalber von hier starten.
@@ -565,7 +578,7 @@ object FlugSitzung : Aktionen {
                     val antwort = try { ClaudeLink.rahmen(key, jpg, com.felixos.drohne.plan.Probebild.frage(m.motiv.ifBlank { planBeschreibung }, fahrt, fahrten, w.gimbalPitchDeg, w.heightM)) } catch (_: Throwable) { null }
                     val k = com.felixos.drohne.plan.Probebild.lesen(antwort)
                     aufUi {
-                        if (mission !== m || !DroneManager.state.flying) { probeLaeuft = false; return@aufUi }
+                        if (mission !== m || !DroneManager.state.flying || MissionController.befehl != b) { probeLaeuft = false; return@aufUi }
                         if (!k.noetig) return@aufUi weiter(if (antwort == null) "keine Antwort" else "Bild stimmt (${k.grund})")
                         if (MissionController.executing) return@aufUi weiter("Plan ließ sich nicht anhalten")
                         DroneManager.log(String.format(Locale.US, "Probebild: Korrektur drehen %+.0f°, neigen %+.0f° (%s)", k.drehGrad, k.neigGrad, k.grund))

@@ -136,11 +136,12 @@ object FlightGuard {
     /** Heimflug wegen Akku noch nicht gelungen (Weg versperrt, Höhe nicht bestätigt): alle 4 s neu versuchen, bis er läuft oder der Pilot eingreift. */
     private var akkuHeimOffen = false
     private var akkuHeimZuletzt = 0L
-    private fun akkuHeim() = Heimhoehe.heim(melde = false) { e -> akkuHeimOffen = e == Heimhoehe.Ergebnis.VERSPERRT || e == Heimhoehe.Ergebnis.FEHLER; akkuHeimZuletzt = System.currentTimeMillis() }
+    private fun akkuHeim() = Heimhoehe.heim(melde = false) { e -> akkuHeimOffen = e == Heimhoehe.Ergebnis.VERSPERRT || e == Heimhoehe.Ergebnis.FEHLER; akkuHeimZuletzt = System.currentTimeMillis()
+        if (e == Heimhoehe.Ergebnis.ABGEBROCHEN) { val t = "⚠ Battery low: the return was cancelled because you took over. Fly home and land now."; alert = t; DroneManager.log(t); onAlert?.invoke(t) } }
     private fun akkuHeimNachholen(s: DroneState, now: Long) {
         if (!akkuHeimOffen) return
         if (!s.flying || s.landing) { akkuHeimOffen = false; return }
-        if (now - akkuHeimZuletzt < 4000 || now - DroneManager.lastStickMs < 2000) return
+        if (now - akkuHeimZuletzt < 4000 || DroneManager.pilotSteuert) return
         akkuHeimZuletzt = now
         if (!Heimhoehe.kannHeim()) return
         akkuHeimOffen = false

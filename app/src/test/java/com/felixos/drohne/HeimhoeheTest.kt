@@ -117,6 +117,12 @@ class HeimhoeheTest {
         assertEquals(0, heimfluege); assertEquals(Heimhoehe.Ergebnis.VERSPERRT, e); assertEquals("Sensoren an", 1, sensoren)
     }
 
+    @Test fun aRefusedReturnStopsTheLandingHelperUntilAReturnStarts() {
+        lade(mapOf((35 to 15) to 40.0)); tiefSetzen(24); Heimhoehe.heimflugVerweigert = false
+        lage = Heimhoehe.Lage(true, true, true, ort(35, 25), ort(35, 5)); Heimhoehe.heim(); assertTrue(Heimhoehe.heimflugVerweigert)
+        lage = Heimhoehe.Lage(true, true, true, ort(20, 25), home); Heimhoehe.heim(); assertFalse(Heimhoehe.heimflugVerweigert); assertEquals(1, heimfluege)
+    }
+
     @Test fun aCancelledStartWritesNothing() {
         lade(emptyMap()); var gilt = true; Heimhoehe.lesen = { gilt = false; it(88) }
         var ok: Boolean? = null; Heimhoehe.setzen(24, true, home, gilt = { gilt }) { ok = it }

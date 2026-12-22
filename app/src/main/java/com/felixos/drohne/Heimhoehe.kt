@@ -185,7 +185,12 @@ object Heimhoehe {
      * Höhe frei ist; sonst schwebt die Drohne und der Pilot fliegt. Bewegt er inzwischen einen Stick oder kommt ein anderer
      * Befehl, entfällt der Heimflug.
      */
-    fun heim(melde: Boolean = true, ergebnis: (Ergebnis) -> Unit = {}) = heimVersuch(neuerBefehl(), 0, melde, ergebnis)
+    fun heim(melde: Boolean = true, ergebnis: (Ergebnis) -> Unit = {}) = heimVersuch(neuerBefehl(), 0, melde) { e ->
+        heimflugVerweigert = e != Ergebnis.GESTARTET
+        ergebnis(e)
+    }
+    /** Der letzte Heimflug kam nicht zustande: dann darf der Landehelfer nicht dort landen, wo die Drohne gerade schwebt. */
+    @Volatile var heimflugVerweigert = false
     private fun heimVersuch(b: Int, versuch: Int, melde: Boolean, ergebnis: (Ergebnis) -> Unit) {
         val h = tief
         if (h == null || simuliert()) { heimfliegen(); return ergebnis(Ergebnis.GESTARTET) }

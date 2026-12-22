@@ -260,7 +260,10 @@ object DroneManager {
         watch(dji.sdk.keyvalue.key.GimbalKey.KeyGimbalAttitude) { s, v -> s.copy(gimbalPitchDeg = v?.pitch ?: s.gimbalPitchDeg) }
         // Stick deflection during a plan pauses it (pilot takes over).
         listOf(RemoteControllerKey.KeyStickLeftHorizontal, RemoteControllerKey.KeyStickLeftVertical, RemoteControllerKey.KeyStickRightHorizontal, RemoteControllerKey.KeyStickRightVertical).forEach { info ->
-            try { KeyManager.getInstance().listen(KeyTools.createKey(info), holder) { _, v -> if (v != null && kotlin.math.abs(v.toInt()) > 200) { lastStickMs = System.currentTimeMillis(); MissionController.stickMoved(); FollowController.stickMoved() } } }
+            try { KeyManager.getInstance().listen(KeyTools.createKey(info), holder) { _, v ->
+                val aus = v != null && kotlin.math.abs(v.toInt()) > 200
+                if (aus) stickAus.add(info) else if (stickAus.remove(info)) lastStickMs = System.currentTimeMillis()
+                if (aus) { lastStickMs = System.currentTimeMillis(); MissionController.stickMoved(); FollowController.stickMoved() } } }
             catch (t: Throwable) { log("Stick watch failed: ${t.message}") }
         }
         watch(FlightControllerKey.KeyAreMotorsOn) { s, v -> s.copy(motorsOn = v == true) }
@@ -420,6 +423,9 @@ object DroneManager {
      */
     /** Letzte Stickbewegung: wer steuert, wird vom Landehelfer nicht übersteuert (Felix 13.11.: „Automatik übernimmt immer wieder“). */
     @Volatile var lastStickMs = 0L; private set
+    /** Gerade ausgelenkte Sticks. Die Drohne meldet womöglich nur Änderungen: ein ruhig gehaltener Stick zählt, bis er zurück in der Mitte ist. */
+    private val stickAus = java.util.concurrent.ConcurrentHashMap.newKeySet<Any>()
+    val pilotSteuert: Boolean get() = stickAus.isNotEmpty() || System.currentTimeMillis() - lastStickMs < 2000
     fun landingHelper() {
         if (Simulator.active) return
         val helperStart = System.currentTimeMillis()
@@ -430,6 +436,7 @@ object DroneManager {
             override fun run() {
                 val s = state
                 if (!s.flying && !s.motorsOn) { log("Landehelfer: Drohne ist am Boden"); return }
+                if (Heimhoehe.heimflugVerweigert) { log("Landehelfer: beendet, der Heimflug wurde nicht gestartet. Der Pilot fliegt zurück."); return }
                 if (tries++ > 150) { log("Landehelfer: aufgegeben (5 min)"); return }
                 if (lastStickMs > helperStart) { log("Landehelfer: beendet, der Pilot steuert (Sticks bewegt). Landung von Hand."); return }
                 val alt = s.location?.altitude ?: Double.NaN
@@ -479,10 +486,12 @@ object DroneManager {
                 object : dji.v5.common.callback.CommonCallbacks.CompletionCallback {
                     override fun onSuccess() {
                         geschrieben = true
-                        KeyManager.getInstance().getValue(key, object : dji.v5.common.callback.CommonCallbacks.CompletionCallbackWithParam<Int> {
-                            override fun onSuccess(v: Int?) { if (v == h) ende(true, "Rückkehrhöhe: $h m, zurückgelesen") else ende(false, "Rückkehrhöhe: $h m geschrieben, die Drohne meldet aber $v m") }
+                        // Meldet die Drohne kurz noch den alten Wert, bis zu zweimal nachfragen.
+                        fun nachlesen(n: Int) { KeyManager.getInstance().getValue(key, object : dji.v5.common.callback.CommonCallbacks.CompletionCallbackWithParam<Int> {
+                            override fun onSuccess(v: Int?) { if (v == h) ende(true, "Rückkehrhöhe: $h m, zurückgelesen") else if (n < 2) main.postDelayed({ if (!fertig) try { nachlesen(n + 1) } catch (t: Throwable) { ende(false, "Rückkehrhöhe $h m: ${t.message}") } }, 300) else ende(false, "Rückkehrhöhe: $h m geschrieben, die Drohne meldet aber $v m") }
                             override fun onFailure(error: IDJIError) { ende(!streng, "Rückkehrhöhe $h m geschrieben, Zurücklesen fehlgeschlagen: ${error.description()}") }
-                        })
+                        }) }
+                        nachlesen(0)
                     }
                     override fun onFailure(error: IDJIError) { ende(false, "Rückkehrhöhe $h m fehlgeschlagen: ${error.description()}") }
                 })

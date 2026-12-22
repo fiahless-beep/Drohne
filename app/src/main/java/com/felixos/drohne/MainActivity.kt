@@ -381,7 +381,7 @@ class MainActivity : AppCompatActivity() {
         val why = inp?.optString("why").orEmpty()
         fun point(): LatLon? = if (!hadImage || inp == null) null else groundPoint((inp.optDouble("x", 0.5) * video.width).toFloat(), (inp.optDouble("y", 0.5) * video.height).toFloat(), video.width.coerceAtLeast(1), video.height.coerceAtLeast(1))
         val loc = DroneManager.state.location
-        val h = Math.round(loc?.altitude ?: 0.0).toDouble().coerceIn(MissionController.mindestHoeheM, 118.0)
+        val h = FlugSitzung.hoeheFuerUmweg()  // bleibt im Tiefflug unter 30 m
         val action: Pair<String, () -> Unit>? = when (r.command) {
             "look_closer" -> point()?.let { p -> "Look closer" to { if (canPick() && (loc?.altitude ?: 0.0) >= 10) FlugSitzung.umwegNahsicht(p, h) else info("Not possible now", "The drone must hover at 10 m or higher.") } }
             "photo_circle" -> point()?.let { p -> val rad = if ((inp?.optDouble("radius_m", 30.0) ?: 30.0) >= 40) 50.0 else 30.0

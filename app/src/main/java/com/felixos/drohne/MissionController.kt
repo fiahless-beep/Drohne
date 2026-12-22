@@ -456,14 +456,15 @@ object MissionController {
      * Zähler der Befehle an die Drohne: STOP, Pause, Stick, Heimflug, neuer Start. Wer auf eine Antwort der Drohne wartet, merkt sich
      * den Stand und tut nichts mehr, wenn inzwischen ein anderer Befehl kam (Prüfung 22.12.2026: ein Plan startete noch nach STOP).
      */
-    @Volatile var befehl = 0; private set
-    fun neuerBefehl(): Int = ++befehl
+    private val befehlZaehler = java.util.concurrent.atomic.AtomicInteger()
+    val befehl: Int get() = befehlZaehler.get()
+    fun neuerBefehl(): Int = befehlZaehler.incrementAndGet()
 
     /** [ergebnis]: false = nicht gestartet (Höhe nicht bestätigt oder ein anderer Befehl kam dazwischen). */
     fun start(ergebnis: (Boolean) -> Unit = {}) {
         val f = currentKmz ?: return DroneManager.log("Keine Mission").also { ergebnis(false) }
         if (!uploaded) return DroneManager.log("Mission erst hochladen").also { ergebnis(false) }
-        if (startLaeuft) return DroneManager.log("Start läuft schon")
+        if (startLaeuft) return DroneManager.log("Start läuft schon").also { ergebnis(false) }
         val b = neuerBefehl()
         // Erst wenn die Drohne die Rückkehrhöhe dieses Plans bestätigt hat, fliegt sie los (Prüfung 22.12.2026: der Start wartete nicht darauf).
         startLaeuft = true
@@ -474,7 +475,7 @@ object MissionController {
                 befehl != b -> { DroneManager.log("Start abgebrochen: STOP, Pause oder Stick kam dazwischen"); show("Not started: you took over. Press Start again."); ergebnis(false) }
                 !ok -> { DroneManager.log("Start abgebrochen: Rückkehrhöhe $heim m nicht bestätigt"); show("⚠ Not started: the drone did not confirm the return height of $heim m. Try again."); ergebnis(false) }
                 currentKmz !== f || !uploaded || executing || rthHeightM.toInt().coerceIn(20, 120) != heim -> { DroneManager.log("Start abgebrochen: der Plan hat sich inzwischen geändert"); show("⚠ Not started: the plan changed. Press Start again."); ergebnis(false) }
-                else -> { startJetzt(f); ergebnis(true) }
+                else -> startJetzt(f, ergebnis)
             }
         }
     }
@@ -485,10 +486,14 @@ object MissionController {
     /** Vom Startknopf bis die Drohne den Plan fliegt; bis 20 s nach dem Startbefehl, weil „läuft“ erst später gemeldet wird. */
     val startUnterwegs: Boolean get() = startLaeuft || System.currentTimeMillis() - startJetztMs < 20_000
 
-    private fun startJetzt(f: File) {
+    /** [ergebnis] genau einmal: Antwort der Drohne auf den Startbefehl; ohne Antwort in 10 s zählt, ob der Plan läuft. */
+    private fun startJetzt(f: File, ergebnis: (Boolean) -> Unit) {
         startJetztMs = System.currentTimeMillis()
+        val gemeldet = java.util.concurrent.atomic.AtomicBoolean()
+        fun ende(ok: Boolean) { if (gemeldet.compareAndSet(false, true)) ergebnis(ok) }
+        Heimhoehe.heimflugVerweigert = false
         lastReachedIndex = -1; lastLoggedIndex = -99; FlightGuard.rearm()  // auch bei erneutem Start desselben Plans: erst wieder scharf, wenn die Drohne auf der Strecke ist
-        if (Simulator.active) { currentMission?.let { Simulator.fly(it, rthHeightM) }; return }
+        if (Simulator.active) { currentMission?.let { Simulator.fly(it, rthHeightM) }; ende(true); return }
         FlightReport.startFlight(missionId)
         val dusk = if (duskMode) duskBlocker() else "off"
         if (currentMission?.sensingOff == true) {
@@ -510,6 +515,8 @@ object MissionController {
             DroneManager.log("Karte: https://www.google.com/maps/dir/$pts/data=!4m2!4m1!3e2")
         }
         if (currentMission?.light == true) DroneManager.setBottomLight("an")
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ ende(executing) }, 10_000)
+        var gesendet = false
         DroneManager.safe("Start") {
             val mgr = WaypointMissionManager.getInstance()
             // 13.11.: auf der echten Drohne kam nie eine Zustandsmeldung an → Listener vor jedem Start neu anmelden.
@@ -518,19 +525,21 @@ object MissionController {
             val t0 = System.currentTimeMillis()
             mgr.startMission(missionId, ids, object : CommonCallbacks.CompletionCallback {
                 override fun onSuccess() {
-                    DroneManager.log("Start: ok")
+                    DroneManager.log("Start: ok"); ende(true)
                     // Meldet die Drohne den Zustand nicht selbst, führt die App ihn: läuft ab jetzt, bis Abbruch oder Landung.
                     android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
                         if (stateFromDrone < t0 && !executing) { DroneManager.log("Mission: keine Zustandsmeldung von der Drohne, App nimmt EXECUTING an"); assumed = true; applyState(WaypointMissionExecuteState.EXECUTING, null) }
                     }, 3000)
                 }
-                override fun onFailure(error: IDJIError) { startJetztMs = 0L; DroneManager.log("Start fehlgeschlagen: ${error.description()}"); show("⚠ Start failed: ${error.description()}") }
+                override fun onFailure(error: IDJIError) { startJetztMs = 0L; DroneManager.log("Start fehlgeschlagen: ${error.description()}"); show("⚠ Start failed: ${error.description()}"); ende(false) }
             })
+            gesendet = true
         }
+        if (!gesendet) { startJetztMs = 0L; show("⚠ Start failed"); ende(false) }
     }
 
     fun pause() { neuerBefehl(); if (Simulator.active) return Simulator.pause(); DroneManager.safe("Pause") { WaypointMissionManager.getInstance().pauseMission(cb("Pause")) } }
-    fun resume() { neuerBefehl(); FlightGuard.rearm(); if (Simulator.active) return Simulator.resume(); DroneManager.safe("Weiter") { WaypointMissionManager.getInstance().resumeMission(cb("Weiter")) } }
+    fun resume() { neuerBefehl(); FlightGuard.rearm(); Heimhoehe.heimflugVerweigert = false; if (Simulator.active) return Simulator.resume(); DroneManager.safe("Weiter") { WaypointMissionManager.getInstance().resumeMission(cb("Weiter")) } }
     fun stop(id: String = missionId) { neuerBefehl(); if (Simulator.active) return Simulator.hover(); DroneManager.safe("Abbruch") { WaypointMissionManager.getInstance().stopMission(id, cb("Abbruch")) }
         if (currentMission?.waypoints?.any { it.video != 0 } == true) DroneManager.stopRecording("Abbruch") }
 
