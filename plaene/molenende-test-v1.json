@@ -1,0 +1,41 @@
+{
+ "name": "Molenende Test V1",
+ "beschreibung": "Erst dieser Test, dann die Vermessung: auf 24 m, 75 m nach Osten über das Wasser, dort auf 17 m und 40 s schweben. In dieser Zeit STOP drücken: Die Drohne muss auf 24 m steigen, nicht höher, und auf dieser Höhe heimfliegen. Ohne STOP kommt sie von selbst zurück. Nur bei Tageslicht.",
+ "speed": 2,
+ "rcLost": "continue",
+ "transitHoehe": 24,
+ "hinderniserkennung": "aus",
+ "start": {
+  "lat": 38.739874,
+  "lon": -9.099342
+ },
+ "waypoints": [
+  {
+   "lat": 38.739874,
+   "lon": -9.099054,
+   "h": 24,
+   "photo": true,
+   "yaw": 90,
+   "pitch": -30,
+   "hover": 5
+  },
+  {
+   "lat": 38.739874,
+   "lon": -9.098478,
+   "h": 17,
+   "photo": true,
+   "yaw": 90,
+   "pitch": -30,
+   "hover": 40
+  },
+  {
+   "lat": 38.739874,
+   "lon": -9.099054,
+   "h": 24,
+   "photo": false,
+   "yaw": 90,
+   "pitch": -30,
+   "hover": 0
+  }
+ ]
+}
