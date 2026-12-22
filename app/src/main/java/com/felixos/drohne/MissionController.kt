@@ -378,15 +378,16 @@ object MissionController {
         val results = singles.map { v -> v to check(v, "probe.kmz") }
         results.forEach { (v, e) -> DroneManager.log("  ${v.label}: ${if (e.isEmpty()) "OK" else e.toString()}") }
         // Erste Abwandlung, die alle Fehler beseitigt
-        results.firstOrNull { it.second.isEmpty() }?.let { (v, _) ->
+        // „Punkte 5 m weiter weg" ist nur ein Hinweis auf die Ursache: diese Strecke ist nicht gegen Gelände und Gebäude geprüft und wird nie geflogen.
+        results.firstOrNull { it.second.isEmpty() && it.first.m.waypoints == m.waypoints }?.let { (v, _) ->
             check(v, "${m.name}.kmz"); DroneManager.log("Übernommen: ${v.label}"); return true
         }
         // Sonst: alle Abwandlungen kombinieren, die je einen Fehler weniger hatten
-        val helpful = results.filter { it.second.size < errs.size }.map { it.first }
+        val helpful = results.filter { it.second.size < errs.size && it.first.m.waypoints == m.waypoints }.map { it.first }
         if (helpful.isNotEmpty()) {
             var mm = m; var oo = WpmlOptions()
             helpful.forEach { v ->
-                if (v.m !== m) mm = if (v.m.rcLost == RcLost.GO_HOME) mm.copy(rcLost = RcLost.GO_HOME) else mm.copy(waypoints = v.m.waypoints)
+                if (v.m.rcLost == RcLost.GO_HOME) mm = mm.copy(rcLost = RcLost.GO_HOME)
                 oo = oo.copy(
                     alwaysRcLostAction = oo.alwaysRcLostAction || v.o.alwaysRcLostAction,
                     noActions = oo.noActions || v.o.noActions,

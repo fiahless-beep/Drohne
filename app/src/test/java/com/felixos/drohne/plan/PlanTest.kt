@@ -1,6 +1,7 @@
 package com.felixos.drohne.plan
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -188,6 +189,18 @@ class TerrainTest {
         assertTrue(Terrain.check(hoch, home).isEmpty())
         val baum = Mission("t", listOf(Waypoint(ziel, 36.0), Waypoint(ziel, 40.0)), speedMs = 3.0)
         assertTrue("36 m über Start: Ziel frei (27+8), aber Baum unterwegs (15+15+8)", Terrain.check(baum, home).any { it.surfaceRelM > 28.0 })
+    }
+
+    /** Datenloch zwischen zwei Punkten: beide Enden bekannt, die Mitte nicht → nicht abgedeckt (vorher fiel das nicht auf). */
+    @Test fun terrainHoleBetweenWaypointsIsNotCovered() {
+        val row = doubleArrayOf(0.0, 0.0, 0.0, Terrain.NODATA / 10.0, Terrain.NODATA / 10.0, 0.0, 0.0, 0.0)
+        val full = DoubleArray(8)
+        val a = LatLon(38.9999, -9.0 + 0.0005); val b = LatLon(38.9999, -9.0 + 0.0075)
+        val m = Mission(name = "Loch", waypoints = listOf(Waypoint(a, 40.0), Waypoint(b, 40.0)))
+        Terrain.loadForTest(39.0, -9.0, 0.001, 0.001, arrayOf(full), arrayOf(row))
+        assertFalse(Terrain.covers(m, a))
+        Terrain.loadForTest(39.0, -9.0, 0.001, 0.001, arrayOf(full), arrayOf(full))
+        assertTrue(Terrain.covers(m, a))
     }
 
     /** Mühle: der Filmplan liegt komplett im eigenen Höhenraster und überall mindestens 10 m über der gemessenen Oberfläche (Bedingung des Dämmerungsmodus). */

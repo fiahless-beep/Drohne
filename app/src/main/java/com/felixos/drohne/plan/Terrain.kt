@@ -89,9 +89,14 @@ object Terrain {
         return out
     }
 
-    /** Deckt das Höhenmodell den Start und jeden Punkt des Plans ab? Sonst ist „keine Konflikte“ keine Aussage (14.11.: Mühle außerhalb der Daten meldete „Strecke frei“). */
+    /** Deckt das Höhenmodell den Start, jeden Punkt und jeden Meter dazwischen ab (alle 3 m)? Sonst ist „keine Konflikte“ keine Aussage (14.11.: Mühle außerhalb der Daten meldete „Strecke frei“). */
     fun covers(m: Mission, home: LatLon?): Boolean =
-        loaded && (home == null || groundM(home) != null) && m.waypoints.all { surfaceM(it.pos) != null }
+        loaded && (home == null || groundM(home) != null) && (listOfNotNull(home) + m.waypoints.map { it.pos }).let { pts ->
+            pts.all { surfaceM(it) != null } && pts.zipWithNext().all { (a, b) ->
+                val n = max(1, (Geo.distance(a, b) / 3.0).toInt())
+                (0..n).all { k -> val t = k.toDouble() / n; surfaceM(LatLon(a.lat + (b.lat - a.lat) * t, a.lon + (b.lon - a.lon) * t)) != null }
+            }
+        }
 
     /** Ist die gerade Linie a→b in Höhe [hM] (relativ zum Nullpunkt [g0] über Meer) überall mindestens [clearanceM] über der gemessenen Oberfläche? Fehlende Daten = nein. */
     fun lineClear(g0: Double, a: LatLon, b: LatLon, hM: Double, clearanceM: Double): Boolean {
