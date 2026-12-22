@@ -327,7 +327,7 @@ class MainActivity : AppCompatActivity() {
         if (!fensterErlaubt(DroneManager.state)) return info("Skytac account", "Sign in after landing.")
         anmeldung.starten()
     }
-    private fun fensterErlaubt(s: DroneState) = !s.flying && !s.motorsOn && !MissionController.executing && !MissionController.startLaeuft
+    private fun fensterErlaubt(s: DroneState) = !s.flying && !s.motorsOn && !MissionController.executing && !MissionController.startUnterwegs
     private val anmeldung by lazy { KontoAnmeldung(this, darf = { fensterErlaubt(DroneManager.state) }) { t, m -> DroneManager.log("Skytac account signed in"); info(t, m) } }
 
     /** Rückweg aus dem Browser nach der Anmeldung mit Google. */

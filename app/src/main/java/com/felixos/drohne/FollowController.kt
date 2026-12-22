@@ -78,6 +78,7 @@ object FollowController {
         if (!st.flying) return DroneManager.log("Folgen: Drohne ist nicht in der Luft, kein Start")
         // Die Grenzen gelten an der Tür, die wirklich startet, nicht nur in der Oberfläche.
         if (!s.heightM.isFinite() || !s.distanceM.isFinite() || s.heightM < 30.0 || s.distanceM < 15.0) return DroneManager.log("Folgen: Höhe unter 30 m oder Abstand unter 15 m, kein Start")
+        MissionController.neuerBefehl()
         settings = s
         val meine = ++sitzung
         fehlerInFolge = 0; ohneZielSeit = 0L; ticks = 0

@@ -22,7 +22,7 @@ class TiefflugTest {
     @Test fun onlyPlansThatAskForItAreLow() {
         assertTrue(Tiefflug.gewollt(plan(), 0.0))
         assertFalse("ohne eigene Transithöhe gilt 30 m", Tiefflug.gewollt(plan(transit = null), 0.0))
-        assertFalse(Tiefflug.gewollt(plan(transit = 30.0), 0.0))
+        assertTrue("30 m ausdrücklich", Tiefflug.gewollt(plan(transit = 30.0), 0.0)); assertFalse(Tiefflug.gewollt(plan(transit = 30.5), 0.0))
         assertFalse("ein Punkt über 30 m", Tiefflug.gewollt(plan(h = 40.0), 0.0))
         assertFalse("Balkonstart", Tiefflug.gewollt(plan(), 9.0))
     }
@@ -90,9 +90,24 @@ class TiefflugTest {
 
     @Test fun normalReturnHeightAfterALowFlight() {
         lade()
-        assertEquals(30, Tiefflug.normalHoeheM(home, emptyList()))
+        assertEquals("Umkreis ragt über die Daten hinaus", 60, Tiefflug.normalHoeheM(home, emptyList()))
         assertEquals(84, Tiefflug.normalHoeheM(home, listOf(haus(2, 5, 76.0))))
         assertEquals(120, Tiefflug.normalHoeheM(home, listOf(haus(2, 5, 200.0))))
         assertEquals("ohne Höhendaten", 60, Tiefflug.normalHoeheM(LatLon(11.0, 20.0), emptyList())); assertEquals(60, Tiefflug.normalHoeheM(null, emptyList()))
+    }
+
+    @Test fun driftOffTheCheckedLineIsNoAlarm() {
+        // Silo knapp außerhalb der geplanten 12 m; 3 m Abdrift darf den Heimweg nicht sperren.
+        val m = Math.toRadians(10.0).let { Math.cos(it) * 111_320.0 }
+        val p = ort(20, 30); val drift = LatLon(p.lat - 3 / 110_540.0, p.lon); val ab = LatLon(home.lat - 13.0 / 110_540.0, home.lon + 100 / m)
+        val silo = Obstacle("Silo", 60.0, listOf(ab, LatLon(ab.lat, ab.lon + 10 / m), LatLon(ab.lat - 10 / 110_540.0, ab.lon + 10 / m), LatLon(ab.lat - 10 / 110_540.0, ab.lon)))
+        lade()
+        assertNull(Tiefflug.rechnen(Mission(name = "s", waypoints = listOf(Waypoint(p, 20.0), Waypoint(ort(19, 30), 20.0)), transitHeightM = 25.0, obstacles = listOf(silo)), home).ablehnung)
+        assertEquals(Tiefflug.Heimweg.Frei, Tiefflug.heimweg(Tiefflug.bedarf(drift, home, home, listOf(silo)), 25))
+    }
+
+    @Test fun normalReturnHeightSeesHillsAndTrees() {
+        lade(mapOf((10 to 10) to 42.0)); assertEquals(60, Tiefflug.normalHoeheM(home, emptyList()))   // Datenlöcher am Rand: mindestens 60
+        lade(mapOf((10 to 10) to 70.0)); assertEquals(78, Tiefflug.normalHoeheM(home, emptyList()))
     }
 }

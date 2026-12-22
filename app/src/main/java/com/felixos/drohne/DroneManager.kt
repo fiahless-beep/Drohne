@@ -378,7 +378,17 @@ object DroneManager {
         com.felixos.drohne.plan.Takeoff.problem(s.connected, s.flying, s.motorsOn, s.satellites, s.home?.latitude?.let { it != 0.0 } == true, s.batteryPercent, s.windWarning)
             ?.let { log("Abheben abgelehnt: $it"); return }
         // Nach einem Tiefflug steht noch dessen niedrige Rückkehrhöhe auf der Drohne: erst zurücksetzen, dann abheben.
-        if (Heimhoehe.tief != null) { Heimhoehe.zuruecksetzen { ok -> if (ok) abhebenJetzt() else log("Abheben abgelehnt: die normale Rückkehrhöhe ließ sich nicht setzen") }; return }
+        if (Heimhoehe.tief != null) {
+            MissionController.say("Setting the return height, then taking off …")
+            val b = MissionController.neuerBefehl()
+            Heimhoehe.zuruecksetzen { ok ->
+                val n = state
+                val warum = if (!ok) "the drone did not confirm the normal return height" else if (MissionController.befehl != b) "another command came first"
+                    else com.felixos.drohne.plan.Takeoff.problem(n.connected, n.flying, n.motorsOn, n.satellites, n.home?.latitude?.let { it != 0.0 } == true, n.batteryPercent, n.windWarning)
+                if (warum == null) abhebenJetzt() else { log("Abheben abgelehnt: $warum"); MissionController.say("⚠ No takeoff: $warum.") }
+            }
+            return
+        }
         abhebenJetzt()
     }
     private fun abhebenJetzt() {
@@ -441,20 +451,37 @@ object DroneManager {
     }
 
     /** Rückkehrhöhe (m) setzen, damit der Heimflug nicht unnötig hoch steigt. */
-    fun setGoHomeHeight(h: Int, done: (Boolean) -> Unit) { if (Simulator.active) { log("Simulation: Rückkehrhöhe $h m"); done(true); return }; setGoHomeHeightReal(h, done) }
-    /** Schreiben und zurücklesen; [done] genau einmal, auf dem UI-Thread. Ohne Antwort nach 4 s gilt es als gescheitert. */
-    private fun setGoHomeHeightReal(h: Int, done: (Boolean) -> Unit) {
+    fun setGoHomeHeight(h: Int, streng: Boolean, done: (Boolean) -> Unit) { if (Simulator.active) { log("Simulation: Rückkehrhöhe $h m"); done(true); return }; setGoHomeHeightReal(h, streng, done) }
+    /** Rückkehrhöhe von der Drohne lesen; null = keine Antwort in 1,5 s. [done] genau einmal, auf dem UI-Thread. */
+    fun readGoHomeHeight(done: (Int?) -> Unit) {
         var fertig = false
+        fun ende(v: Int?) { main.post { if (!fertig) { fertig = true; done(v) } } }
+        main.postDelayed({ ende(null) }, 1500)
+        try {
+            KeyManager.getInstance().getValue(KeyTools.createKey(FlightControllerKey.KeyGoHomeHeight), object : dji.v5.common.callback.CommonCallbacks.CompletionCallbackWithParam<Int> {
+                override fun onSuccess(v: Int?) { ende(v) }
+                override fun onFailure(error: IDJIError) { ende(null) }
+            })
+        } catch (_: Throwable) { ende(null) }
+    }
+    /**
+     * Schreiben und zurücklesen; [done] genau einmal, auf dem UI-Thread, nach höchstens 4 s. Nicht [streng] (normale Flüge) reicht,
+     * dass die Drohne das Schreiben bestätigt; das hat sie in allen Flügen bis 12/2026 getan, das Zurücklesen ist neu.
+     */
+    private fun setGoHomeHeightReal(h: Int, streng: Boolean, done: (Boolean) -> Unit) {
+        var fertig = false
+        var geschrieben = false
         fun ende(ok: Boolean, text: String) { main.post { if (!fertig) { fertig = true; log(text); done(ok) } } }
-        main.postDelayed({ ende(false, "Rückkehrhöhe $h m: keine Bestätigung der Drohne") }, 4000)
+        main.postDelayed({ ende(geschrieben && !streng, if (geschrieben) "Rückkehrhöhe: $h m, nicht zurückgelesen" else "Rückkehrhöhe $h m: keine Bestätigung der Drohne") }, 4000)
         try {
             val key = KeyTools.createKey(FlightControllerKey.KeyGoHomeHeight)
             KeyManager.getInstance().setValue(key, h,
                 object : dji.v5.common.callback.CommonCallbacks.CompletionCallback {
                     override fun onSuccess() {
+                        geschrieben = true
                         KeyManager.getInstance().getValue(key, object : dji.v5.common.callback.CommonCallbacks.CompletionCallbackWithParam<Int> {
                             override fun onSuccess(v: Int?) { if (v == h) ende(true, "Rückkehrhöhe: $h m, zurückgelesen") else ende(false, "Rückkehrhöhe: $h m geschrieben, die Drohne meldet aber $v m") }
-                            override fun onFailure(error: IDJIError) { ende(false, "Rückkehrhöhe $h m geschrieben, Zurücklesen fehlgeschlagen: ${error.description()}") }
+                            override fun onFailure(error: IDJIError) { ende(!streng, "Rückkehrhöhe $h m geschrieben, Zurücklesen fehlgeschlagen: ${error.description()}") }
                         })
                     }
                     override fun onFailure(error: IDJIError) { ende(false, "Rückkehrhöhe $h m fehlgeschlagen: ${error.description()}") }

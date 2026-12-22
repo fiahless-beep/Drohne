@@ -56,6 +56,7 @@ object FlightGuard {
         val now = System.currentTimeMillis()
         if (now - lastCheck < 500) return
         lastCheck = now
+        akkuHeimNachholen(s, now)
         val m = MissionController.currentMission
         if (!enabled || m == null || !MissionController.executing || !s.flying) { offRoute = 0; low = 0; if (!s.flying) batteryTripped = false; return }
         if (m !== key) { key = m; offRoute = 0; low = 0; armed = false; batteryTripped = false }
@@ -115,14 +116,37 @@ object FlightGuard {
         val rth = MissionController.rthHeightM
         val need = Budget.heimwegProzent(Geo.distance(p, home), alt, rth, s.windMs, s.windWarning)
         if (have > need) return
-        batteryTripped = true
         val balcony = (m.startAboveGroundM ?: 0.0) > 0.1 || MissionController.startAboveGroundM > 0.1
+        batteryTripped = true
+        if (!balcony && !Heimhoehe.kannHeim()) {
+            // Weg heim unter 30 m versperrt: pausieren statt stoppen, damit der Plan fortsetzbar bleibt, und heimfliegen, sobald es geht.
+            MissionController.pause(); akkuHeimOffen = true; akkuHeimZuletzt = System.currentTimeMillis()
+            val t = "⚠ Battery $have %: the way back needs $need %, but the straight way home is not clear below 30 m. Fly back over the planned route by hand now. The drone returns by itself once the way is clear."
+            alert = t; DroneManager.log(t); onAlert?.invoke(t)
+            return
+        }
         val text = if (balcony) "⚠ Battery $have %: plan paused (the way back needs $need % incl. reserve). Fly back and land by hand now."
             else "⚠ Battery $have %: returning home now (the way back needs $need % incl. reserve)."
         alert = text
         DroneManager.log(text)
-        if (balcony) MissionController.pause() else { MissionController.stop(); if (!Heimhoehe.heim()) return }  // heim() meldet selbst, warum nicht
+        if (balcony) MissionController.pause() else { MissionController.stop(); akkuHeim() }
         onAlert?.invoke(text)
+    }
+
+    /** Heimflug wegen Akku noch nicht gelungen (Weg versperrt, Höhe nicht bestätigt): alle 4 s neu versuchen, bis er läuft oder der Pilot eingreift. */
+    private var akkuHeimOffen = false
+    private var akkuHeimZuletzt = 0L
+    private fun akkuHeim() = Heimhoehe.heim(melde = false) { e -> akkuHeimOffen = e == Heimhoehe.Ergebnis.VERSPERRT || e == Heimhoehe.Ergebnis.FEHLER; akkuHeimZuletzt = System.currentTimeMillis() }
+    private fun akkuHeimNachholen(s: DroneState, now: Long) {
+        if (!akkuHeimOffen) return
+        if (!s.flying || s.landing) { akkuHeimOffen = false; return }
+        if (now - akkuHeimZuletzt < 4000 || now - DroneManager.lastStickMs < 2000) return
+        akkuHeimZuletzt = now
+        if (!Heimhoehe.kannHeim()) return
+        akkuHeimOffen = false
+        val t = "⚠ Battery ${s.batteryPercent ?: "?"} %: the way home is clear, returning now."
+        alert = t; DroneManager.log(t); onAlert?.invoke(t)
+        MissionController.stop(); akkuHeim()
     }
 
     private fun distToSegment(p: LatLon, a: LatLon, b: LatLon): Double {

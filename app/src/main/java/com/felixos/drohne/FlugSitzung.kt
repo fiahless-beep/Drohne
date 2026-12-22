@@ -300,12 +300,12 @@ object FlugSitzung : Aktionen {
         val d = Geo.distance(LatLon(loc.latitude, loc.longitude), p).toInt()
         if (loc.altitude < 10) return null to ("Too low" to "Subjects can be picked from 10 m above the start point. The drone is at ${loc.altitude.toInt()} m.")
         if (d > 400) return null to ("Too far" to "The point is $d m away (max. 400 m).")
-        val h = Math.round(loc.altitude).toDouble().coerceIn(MissionController.mindestHoeheM, 118.0)
+        val h = Math.round(loc.altitude).toDouble().coerceIn(MissionController.mindestHoeheM, umwegHoechstens())
         return Motiv(p, d, h, surfaceRel(p)) to null
     }
 
     /** Flughöhe für einen Vorschlag des Copiloten: jetzige Höhe, mindestens Transit. */
-    fun hoeheFuerUmweg(): Double = Math.round(DroneManager.state.location?.altitude ?: 0.0).toDouble().coerceIn(MissionController.mindestHoeheM, 118.0)
+    fun hoeheFuerUmweg(): Double = Math.round(DroneManager.state.location?.altitude ?: 0.0).toDouble().coerceIn(MissionController.mindestHoeheM, umwegHoechstens())
     fun hoehe(): Double = DroneManager.state.location?.altitude ?: 0.0
 
     private fun circle(p: LatLon, r: Double, h: Double, targetTop: Double): Mission {
@@ -315,6 +315,7 @@ object FlugSitzung : Aktionen {
             .copy(startFromCurrent = true, hoverAtEnd = true, obstacles = mission?.obstacles ?: emptyList(), sperrzonen = mission?.sperrzonen ?: emptyList(), transitHeightM = umwegTransit())
     }
     /** Umwege aus einem Tiefflug heraus bleiben unten; der Umweg trägt es selbst, sonst gälte es auch für fremde Pläne. */
+    private fun umwegHoechstens(): Double = if (MissionController.tiefflug) com.felixos.drohne.plan.Tiefflug.GRENZE_M else 118.0
     private fun umwegTransit(): Double? = if (MissionController.tiefflug) MissionController.transitM else null
 
     private fun lookDown(p: LatLon, h: Double): Mission = Mission(name = "look-closer", speedMs = 4.0, target = p, startFromCurrent = true, hoverAtEnd = true,
@@ -360,6 +361,8 @@ object FlugSitzung : Aktionen {
             return
         }
         if (detour && waiting == null && prev != null && !prev.hoverAtEnd && paused) waiting = Waiting(prev, prevText, next)
+        // Der Rest gilt erst als unterwegs, wenn er wirklich startet: bis dahin bleibt „Resume plan“ möglich.
+        val vorigesWarten = waiting
         if (!detour) waiting = null
         missionText = if (text.isNotBlank()) text else summary(m, what)
         setPlanCard("${m.name} – uploading …", missionText)
@@ -369,8 +372,11 @@ object FlugSitzung : Aktionen {
             setBusy("Uploading $what to the drone …")
             MissionController.upload { up ->
                 aufUi {
-                    if (up) { setBusy("Starting $what …"); MissionController.start(); ui.postDelayed({ setBusy(null) }, 2500) }
-                    else { setBusy(null); MissionController.say("⚠ Upload failed: $what. Drone hovers."); info("Upload failed", "The drone keeps hovering. Try again, or press “Resume plan”.") }
+                    if (up) { setBusy("Starting $what …"); MissionController.start { ok -> aufUi {
+                        if (ok) ui.postDelayed({ setBusy(null) }, 2500)
+                        else { if (!detour) waiting = vorigesWarten; setBusy(null); info("Not started", "The drone keeps hovering. " + (if (waiting != null) "Press “Resume plan” to try again." else "Pick the subject again.")); melden() }
+                    } } }
+                    else { if (!detour) waiting = vorigesWarten; setBusy(null); MissionController.say("⚠ Upload failed: $what. Drone hovers."); info("Upload failed", "The drone keeps hovering. Try again, or press “Resume plan”.") }
                     setPlanCard(m.name + if (up) " – on the drone" else " – upload failed", "")
                     melden()
                 }
@@ -581,14 +587,22 @@ object FlugSitzung : Aktionen {
      */
     private var planBeschreibung = ""
     private var heimVersuch: LatLon? = null
+    private var heimRuhig: LatLon? = null
+    private var heimRuhigSeit = 0L
     private fun heimAbgleich() {
         val m = mission ?: return
         val s = DroneManager.state
-        if (!s.connected || s.flying || MissionController.executing || uploading || m.name.startsWith("beispiel") || m.startFromCurrent) return
+        if (!s.connected || s.flying || s.motorsOn || MissionController.executing || MissionController.startUnterwegs || uploading || m.name.startsWith("beispiel") || m.startFromCurrent) return
         val h = s.home?.takeIf { it.latitude != null && it.latitude != 0.0 } ?: return
         val home = LatLon(h.latitude, h.longitude)
         val ph = MissionController.preparedHome
         if (ph != null && Geo.distance(home, ph) <= (if (MissionController.tiefflug) com.felixos.drohne.plan.Tiefflug.HEIM_TOLERANZ_M else 30.0)) return
+        // Tiefflug: enge Grenze, deshalb erst handeln, wenn der Startpunkt 10 s ruhig steht (GPS streut am Boden um einige Meter).
+        if (MissionController.tiefflug) {
+            val jetzt = System.currentTimeMillis()
+            if (heimRuhig?.let { Geo.distance(it, home) < 1.5 } != true) { heimRuhig = home; heimRuhigSeit = jetzt; return }
+            if (jetzt - heimRuhigSeit < 10_000) return
+        }
         if (heimVersuch?.let { Geo.distance(it, home) < 2 } == true) return
         heimVersuch = home
         DroneManager.log("Neuer Startpunkt: Plan „${m.name}“ wird von selbst neu vorbereitet und hochgeladen")
