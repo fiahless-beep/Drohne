@@ -16,20 +16,27 @@ object Tiefflug {
     /** Tiefer als das wird nie angeflogen; die DJI-Heimflughöhe geht nicht unter 20 m. */
     const val MIN_TRANSIT_M = 15.0
     const val MIN_HEIMFLUG_M = 20.0
+    /** So breit nach beiden Seiten muss der Heimweg frei sein: 8 m Abstand plus [HEIM_TOLERANZ_M] für den Startpunkt. */
+    const val BREITE_M = 12.0
+    /** So weit darf der Startpunkt nach der Prüfung noch wandern. */
+    const val HEIM_TOLERANZ_M = 4.0
+    /** Rückkehrhöhe am Boden, wenn kein Höhenmodell sagt, wie hoch die Umgebung ist. */
+    const val NORMAL_OHNE_DATEN_M = 60.0
 
     class Ergebnis(val transitM: Double, val heimflugM: Double, val ablehnung: String?)
 
     /** Will der Plan ganz unter der Grenze bleiben? Nur vom Boden aus: Balkonstarts behalten ihre Regeln. */
     fun gewollt(m: Mission, aboveGroundM: Double): Boolean =
-        aboveGroundM <= 0.1 && (m.transitHeightM ?: GRENZE_M) < GRENZE_M && m.waypoints.all { it.heightM < GRENZE_M }
+        aboveGroundM <= 0.1 && (m.transitHeightM ?: GRENZE_M) < GRENZE_M && m.waypoints.all { it.heightM <= GRENZE_M }
 
-    fun rechnen(m: Mission, home: LatLon): Ergebnis {
+    /** [von] = Position der Drohne, wenn der Plan im Flug beginnt: auch von dort und vom Weg zum ersten Punkt muss sie heim. */
+    fun rechnen(m: Mission, home: LatLon, von: LatLon? = null): Ergebnis {
         val transit = max(MIN_TRANSIT_M, m.transitHeightM ?: GRENZE_M)
         fun nein(warum: String) = Ergebnis(transit, GRENZE_M, "This plan stays below ${GRENZE_M.toInt()} m, but $warum Not loaded.")
         val g0 = Terrain.groundM(home) ?: return nein("there is no height data at the start point.")
         if (!Terrain.covers(m, home)) return nein("there is no height data for the whole route.")
         var bedarf = 0.0; var ab = 0
-        for ((i, p) in stellen(m)) {
+        for ((i, p) in stellen(m, von)) {
             val h = bedarfAuf(p, home, g0, m.obstacles) ?: return nein("there is no height data on the way home from point ${i + 1}.")
             if (h > bedarf) { bedarf = h; ab = i }
         }
@@ -38,17 +45,48 @@ object Tiefflug {
         return Ergebnis(transit, heim, null)
     }
 
+    /**
+     * Nötige Heimflughöhe von [p] nach [home], in Metern über dem Abflugort [abflug] (darauf beziehen sich DJIs Höhen,
+     * auch wenn der Heimpunkt im Flug wandert); null = Datenloch.
+     */
+    fun bedarf(p: LatLon, home: LatLon, abflug: LatLon, obstacles: List<Obstacle>): Double? =
+        Terrain.groundM(abflug)?.let { bedarfAuf(p, home, it, obstacles) }
+
+    sealed interface Heimweg {
+        data object Frei : Heimweg
+        /** Frei, sobald die Rückkehrhöhe auf [aufM] steht, höchstens [GRENZE_M]. */
+        data class Anheben(val aufM: Int) : Heimweg
+        /** Unter [GRENZE_M] kein freier Heimweg ([bedarfM] m nötig, null = keine Höhendaten). */
+        data class Versperrt(val bedarfM: Int?) : Heimweg
+    }
+    /** Felix 22.12.2026: „30 Meter sind genug“, auch im Notfall. Deshalb wird nie über die Grenze angehoben. */
+    fun heimweg(bedarfM: Double?, gesetztM: Int): Heimweg = when {
+        bedarfM == null -> Heimweg.Versperrt(null)
+        bedarfM <= gesetztM -> Heimweg.Frei
+        bedarfM <= GRENZE_M -> Heimweg.Anheben(ceil(bedarfM).toInt())
+        else -> Heimweg.Versperrt(ceil(bedarfM).toInt())
+    }
+
+    /** Rückkehrhöhe für alle anderen Flüge ab [home]: über dem höchsten Gebäude im Umkreis von 300 m, mindestens 30 m. */
+    fun normalHoeheM(home: LatLon?, obstacles: List<Obstacle>): Int {
+        if (home == null || Terrain.groundM(home) == null) return NORMAL_OHNE_DATEN_M.toInt()
+        return ceil(max(GRENZE_M, (obstacles.maxOfOrNull { it.topM } ?: 0.0) + Obstacles.CLEARANCE_M)).coerceAtMost(120.0).toInt()
+    }
+
     /** Heimflug beginnt überall, nicht nur an Punkten: alle Punkte und alle höchstens 15 m dazwischen. */
-    private fun stellen(m: Mission): List<Pair<Int, LatLon>> = buildList {
+    private fun stellen(m: Mission, von: LatLon?): List<Pair<Int, LatLon>> = buildList {
+        fun strecke(i: Int, a: LatLon, b: LatLon) {
+            val k = ceil(Geo.distance(a, b) / 15.0).toInt()
+            for (j in 1 until k) { val t = j.toDouble() / k; add(i to LatLon(a.lat + (b.lat - a.lat) * t, a.lon + (b.lon - a.lon) * t)) }
+        }
+        von?.let { add(0 to it); strecke(0, it, m.waypoints.first().pos) }
         m.waypoints.forEachIndexed { i, w ->
             add(i to w.pos)
-            val n = m.waypoints.getOrNull(i + 1)?.pos ?: return@forEachIndexed
-            val k = ceil(Geo.distance(w.pos, n) / 15.0).toInt()
-            for (j in 1 until k) { val t = j.toDouble() / k; add(i to LatLon(w.pos.lat + (n.lat - w.pos.lat) * t, w.pos.lon + (n.lon - w.pos.lon) * t)) }
+            m.waypoints.getOrNull(i + 1)?.let { strecke(i, w.pos, it.pos) }
         }
     }
 
-    /** Nötige Höhe über dem Start auf der geraden Linie heim, 8 m nach beiden Seiten mitgeprüft; null = Datenloch. */
+    /** Nötige Höhe über dem Start auf der geraden Linie heim, [BREITE_M] nach beiden Seiten mitgeprüft; null = Datenloch. */
     private fun bedarfAuf(p: LatLon, home: LatLon, g0: Double, obstacles: List<Obstacle>): Double? {
         var hoch = 0.0
         val quer = Geo.bearing(p, home) + 90.0
@@ -56,12 +94,12 @@ object Tiefflug {
         for (k in 0..n) {
             val t = k.toDouble() / n
             val q = LatLon(p.lat + (home.lat - p.lat) * t, p.lon + (home.lon - p.lon) * t)
-            for (s in doubleArrayOf(-Obstacles.MARGIN_M, -Obstacles.MARGIN_M / 2, 0.0, Obstacles.MARGIN_M / 2, Obstacles.MARGIN_M)) {
+            for (s in doubleArrayOf(-BREITE_M, -8.0, -4.0, 0.0, 4.0, 8.0, BREITE_M)) {
                 val surf = Terrain.surfaceM(if (s == 0.0) q else Geo.offset(q, s, quer)) ?: return null
                 hoch = max(hoch, surf - g0 + Obstacles.CLEARANCE_M)
             }
         }
-        for (o in obstacles) if (o.topM + Obstacles.CLEARANCE_M > hoch && Obstacles.segmentNear(p, home, o.polygon, Obstacles.MARGIN_M)) hoch = o.topM + Obstacles.CLEARANCE_M
+        for (o in obstacles) if (o.topM + Obstacles.CLEARANCE_M > hoch && Obstacles.segmentNear(p, home, o.polygon, BREITE_M)) hoch = o.topM + Obstacles.CLEARANCE_M
         return hoch
     }
 }

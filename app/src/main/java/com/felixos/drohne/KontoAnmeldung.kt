@@ -17,6 +17,8 @@ class KontoAnmeldung(
     private val a: Activity,
     private val dienst: Dienst = Server,
     private val imHintergrund: (() -> Unit) -> Unit = { Thread(it).start() },
+    /** Darf jetzt ein Fenster aufgehen? Nie über einer Drohne, die fliegt oder deren Motoren laufen. */
+    private val darf: () -> Boolean = { true },
     private val melden: (String, String) -> Unit,
 ) {
     /** Netzaufrufe des Kontos (blockieren); null = gelungen, sonst der Fehlertext. */
@@ -35,6 +37,7 @@ class KontoAnmeldung(
 
     var fenster: AlertDialog? = null; private set
     private val lebt get() = !a.isFinishing && !a.isDestroyed
+    private val kann get() = lebt && darf()
 
     /** Auswahl der Wege. „I already have a code“ steht immer da, auch wenn das Handy vom Versand nichts mehr weiß. */
     fun starten() {
@@ -51,7 +54,7 @@ class KontoAnmeldung(
 
     /** Beim Zurückkommen in die App: wartet noch ein Code, steht das Eingabefenster wieder da. */
     fun weiter() {
-        if (!lebt || Konto.angemeldet || fenster?.isShowing == true) return
+        if (!kann || Konto.angemeldet || fenster?.isShowing == true) return
         if (Konto.codeFensterOffen) code()
     }
 
@@ -72,7 +75,7 @@ class KontoAnmeldung(
             val fehler = dienst.codeAnfordern(adresse)
             // Zuerst merken, dann zeigen: Felix kann schon in der Mail-App sein.
             if (fehler == null) Konto.codeVerschickt(adresse)
-            a.runOnUiThread { if (fehler != null) f.fehler(fehler) else { f.schliessen(); if (lebt) code() } }
+            a.runOnUiThread { if (fehler != null) f.fehler(fehler) else { f.schliessen(); if (kann) code() else Konto.codeFensterOffen = true } }
         }
     }
 
@@ -110,7 +113,7 @@ class KontoAnmeldung(
                 val codeKommt = neu && r == null
                 if (codeKommt) Konto.codeVerschickt(m) else if (r.isNullOrEmpty()) Konto.codeErledigt()
                 a.runOnUiThread { when {
-                    codeKommt -> { f.schliessen(); if (lebt) code() }
+                    codeKommt -> { f.schliessen(); if (kann) code() else Konto.codeFensterOffen = true }
                     r.isNullOrEmpty() -> angemeldet(f, m)
                     else -> f.fehler(r)
                 } }
@@ -120,7 +123,7 @@ class KontoAnmeldung(
 
     private fun angemeldet(f: Formular, mail: String) {
         f.schliessen()
-        if (lebt) melden("Skytac account", "Signed in as $mail.")
+        if (kann) melden("Skytac account", "Signed in as $mail.")
     }
 
     private fun eingabe(hinweis: String, art: Int, wert: String?) = EditText(a).apply { hint = hinweis; inputType = art; setText(wert.orEmpty()) }

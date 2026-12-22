@@ -143,7 +143,7 @@ object FollowController {
         if (akku == null) { DroneManager.log("Folgen: Akkustand unbekannt → beendet, Drohne schwebt"); stop(); return }
         val heimM = st.home?.takeIf { it.latitude != 0.0 && drone != null }?.let { h -> Geo.distance(LatLon(drone!!.latitude, drone.longitude), LatLon(h.latitude, h.longitude)) } ?: 0.0
         val schwelle = maxOf(25, com.felixos.drohne.plan.Budget.heimwegProzent(heimM, drone?.altitude ?: settings.heightM, settings.heightM))
-        if (akku < schwelle) { DroneManager.log("Folgen: Akku $akku % (Schwelle $schwelle %) → Heimflug"); stop(); DroneManager.goHome(); return }
+        if (akku < schwelle) { DroneManager.log("Folgen: Akku $akku % (Schwelle $schwelle %) → Heimflug"); stop(); Heimhoehe.heim(); return }
         // GPS der Drohne schwach oder Hinderniserkennung aus: Folgen endet, die Drohne schwebt, der Pilot hat sie.
         st.satellites?.let { if (it < 8) { DroneManager.log("Folgen: nur $it Satelliten → beendet, Drohne schwebt"); stop(); return } }
         if (!st.sensorsOk && !Simulator.active) { DroneManager.log("Folgen: Hinderniserkennung nicht aktiv → beendet, Drohne schwebt"); stop(); return }

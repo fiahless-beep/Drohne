@@ -65,8 +65,11 @@ object MissionController {
         if (executing) return
         currentKmz = null; currentMission = null; uploaded = false; landingTail = false
         conflicts = emptyList(); terrainConflicts = emptyList(); returnProblems = emptyList(); keepOutConflicts = emptyList(); preCount = 0
+        hoehenNormal()
         show("No plan")
     }
+    /** Ohne vorbereiteten Plan gelten wieder die normalen Höhen, nie die eines früheren Tiefflugs. */
+    private fun hoehenNormal() { transitM = TRANSIT_HEIGHT_M; tiefflug = false; rthHeightM = TRANSIT_HEIGHT_M }
     fun snapshot() = Snapshot(currentKmz, currentMission, conflicts, terrainConflicts, preparedHome, startAboveGroundM, uploaded, rthHeightM, landingTail, preCount, stateText, returnProblems, homeLegChecked, terrainCovered, keepOutConflicts, transitM, tiefflug)
     fun restore(s: Snapshot) { currentKmz = s.kmz; currentMission = s.mission; conflicts = s.conflicts; terrainConflicts = s.terrain; preparedHome = s.home
         startAboveGroundM = s.above; uploaded = s.uploaded; rthHeightM = s.rth; landingTail = s.tail; preCount = s.pre
@@ -243,6 +246,7 @@ object MissionController {
         rejectReason = why
         currentKmz = null; currentMission = null; uploaded = false; landingTail = false
         conflicts = emptyList(); terrainConflicts = emptyList(); returnProblems = emptyList(); preCount = 0
+        hoehenNormal()
         DroneManager.log("PLAN REJECTED: $why")
         show(why)
         return false
@@ -281,9 +285,9 @@ object MissionController {
         // Absturz 7.11.: die Drohne steigt beim Start nur bis zur Höhe des ersten Punkts und fliegt dann gerade.
         // Deshalb: erster Punkt = senkrecht über dem Startpunkt auf Transithöhe (unabhängig von takeOffSecurityHeight),
         // dann über den ersten Missionspunkt, dort absteigen; am Ende wieder hoch und über den Startpunkt (Heimflug = nur Abstieg).
-        // Umwege und Restpläne aus einem Tiefflug heraus bleiben ebenfalls unten.
-        val m0 = if (mIn0.startFromCurrent && tiefflug && m00.transitHeightM == null) m00.copy(transitHeightM = transitM) else m00
-        val tief = if (home != null && com.felixos.drohne.plan.Tiefflug.gewollt(m0, above)) com.felixos.drohne.plan.Tiefflug.rechnen(m0, home) else null
+        val m0 = m00
+        val tief = if (home != null && com.felixos.drohne.plan.Tiefflug.gewollt(m0, above)) com.felixos.drohne.plan.Tiefflug.rechnen(m0, home,
+            von = DroneManager.state.location?.takeIf { mIn0.startFromCurrent && DroneManager.state.flying && it.latitude != 0.0 }?.let { LatLon(it.latitude, it.longitude) }) else null
         tief?.ablehnung?.let { return reject(it) }
         val transit = tief?.transitM ?: maxOf(TRANSIT_HEIGHT_M, m0.transitHeightM ?: m0.waypoints.maxOf { it.heightM })  // Plan darf eine eigene Transithöhe setzen (Hügelziele: nicht auf die höchste Planhöhe steigen)
         val m1 = run {   // immer: Pläne über Missions.MAX_PLAN_WAYPOINTS sind oben schon abgelehnt
@@ -341,6 +345,7 @@ object MissionController {
                 }
             }
             if (need > 120.0) returnProblems = listOf("Return guard: the way home from point ${worst + 1} needs ${need.toInt()} m, more than the 120 m allowed")
+            else if (need > rthHeightM && tief != null) return reject("This plan stays below 30 m, but the way home from point ${worst + 1} needs ${Math.ceil(need).toInt()} m. Not loaded.")
             else if (need > rthHeightM) { DroneManager.log("Return guard: return height raised from ${rthHeightM.toInt()} to ${Math.ceil(need).toInt()} m (surface on the way home from point ${worst + 1})"); rthHeightM = Math.ceil(need) }
             else DroneManager.log("Return guard: way home clear from every point at ${rthHeightM.toInt()} m")
         }
@@ -450,6 +455,24 @@ object MissionController {
     fun start() {
         val f = currentKmz ?: return DroneManager.log("Keine Mission")
         if (!uploaded) return DroneManager.log("Mission erst hochladen")
+        if (startLaeuft) return DroneManager.log("Start läuft schon")
+        // Erst wenn die Drohne die Rückkehrhöhe dieses Plans bestätigt hat, fliegt sie los (Prüfung 22.12.2026: der Start wartete nicht darauf).
+        startLaeuft = true
+        val heim = rthHeightM.toInt().coerceIn(20, 120)
+        Heimhoehe.setzen(heim, niedrig = tiefflug, startpunkt = preparedHome) { ok ->
+            startLaeuft = false
+            when {
+                !ok -> { DroneManager.log("Start abgebrochen: Rückkehrhöhe $heim m nicht bestätigt"); show("⚠ Not started: the drone did not confirm the return height of $heim m. Try again.") }
+                currentKmz !== f || !uploaded || executing || rthHeightM.toInt().coerceIn(20, 120) != heim -> { DroneManager.log("Start abgebrochen: der Plan hat sich inzwischen geändert"); show("⚠ Not started: the plan changed. Press Start again.") }
+                else -> startJetzt(f)
+            }
+        }
+    }
+
+    /** Zwischen Startknopf und Antwort der Drohne auf die Rückkehrhöhe. */
+    @Volatile var startLaeuft = false; private set
+
+    private fun startJetzt(f: File) {
         lastReachedIndex = -1; lastLoggedIndex = -99; FlightGuard.rearm()  // auch bei erneutem Start desselben Plans: erst wieder scharf, wenn die Drohne auf der Strecke ist
         if (Simulator.active) { currentMission?.let { Simulator.fly(it, rthHeightM) }; return }
         FlightReport.startFlight(missionId)
@@ -473,7 +496,6 @@ object MissionController {
             DroneManager.log("Karte: https://www.google.com/maps/dir/$pts/data=!4m2!4m1!3e2")
         }
         if (currentMission?.light == true) DroneManager.setBottomLight("an")
-        DroneManager.setGoHomeHeight(rthHeightM.toInt().coerceIn(20, 120))
         DroneManager.safe("Start") {
             val mgr = WaypointMissionManager.getInstance()
             // 13.11.: auf der echten Drohne kam nie eine Zustandsmeldung an → Listener vor jedem Start neu anmelden.

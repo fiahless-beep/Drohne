@@ -148,7 +148,7 @@ class MainActivity : AppCompatActivity() {
         // Nach dem Erlauben von „All files access“ kommt man hierher zurück: Kopie abgleichen bzw. Plätze zurückholen.
         try { StartPlaces.syncMirror(this)?.let { n -> if (n > 0) info("Start places restored", "$n remembered start place(s) came back from the phone storage.") } } catch (_: Throwable) {}
         // Zurück aus der Mail-App: das Fenster für den Code steht wieder da. Nie über einem laufenden Flug.
-        if (!DroneManager.state.flying) anmeldung.weiter()
+        anmeldung.weiter()
     }
     override fun onNewIntent(intent: android.content.Intent) { super.onNewIntent(intent); setIntent(intent); handleTokenLink(intent); kontoLink(intent) }
 
@@ -256,6 +256,7 @@ class MainActivity : AppCompatActivity() {
     // ---------------------------------------------------------------- Bildfläche nachführen (die Anzeige selbst zeichnet das Cockpit)
 
     private fun render(s: DroneState) {
+        if (!fensterErlaubt(s)) anmeldung.abbauen()
         attachVideo()
         autoView(s)
         // Seriennummer nur merken (Settings → Device & test), nicht mehr auf dem Hauptbildschirm zeigen.
@@ -323,9 +324,11 @@ class MainActivity : AppCompatActivity() {
                 .setNeutralButton("Sign out") { _, _ -> Konto.abmelden(); DroneManager.log("Skytac account signed out") }.show()
             return
         }
+        if (!fensterErlaubt(DroneManager.state)) return info("Skytac account", "Sign in after landing.")
         anmeldung.starten()
     }
-    private val anmeldung by lazy { KontoAnmeldung(this) { t, m -> DroneManager.log("Skytac account signed in"); info(t, m) } }
+    private fun fensterErlaubt(s: DroneState) = !s.flying && !s.motorsOn && !MissionController.executing && !MissionController.startLaeuft
+    private val anmeldung by lazy { KontoAnmeldung(this, darf = { fensterErlaubt(DroneManager.state) }) { t, m -> DroneManager.log("Skytac account signed in"); info(t, m) } }
 
     /** Rückweg aus dem Browser nach der Anmeldung mit Google. */
     private fun kontoLink(i: android.content.Intent?) {

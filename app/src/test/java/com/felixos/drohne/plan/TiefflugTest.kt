@@ -58,4 +58,41 @@ class TiefflugTest {
         assertTrue(Tiefflug.rechnen(plan(), home).ablehnung!!.contains("whole route"))
         lade(); assertTrue(Tiefflug.rechnen(plan(), LatLon(11.0, 20.0)).ablehnung!!.contains("start point"))
     }
+
+    @Test fun pointsAtExactlyThirtyMetresAreStillLow() {
+        assertTrue(Tiefflug.gewollt(plan(h = 30.0), 0.0)); assertFalse(Tiefflug.gewollt(plan(h = 30.1), 0.0))
+    }
+
+    @Test fun startingInFlightChecksTheWayHomeFromTheDroneItself() {
+        lade(mapOf((5 to 5) to 40.0))   // steht nur zwischen der Drohne und dem Start
+        assertNull(Tiefflug.rechnen(plan(), home).ablehnung)
+        assertTrue(Tiefflug.rechnen(plan(), home, von = ort(1, 5)).ablehnung!!.contains("needs 48 m"))
+    }
+
+    @Test fun needFromOnePlaceFollowsTheRealHomePoint() {
+        lade(mapOf((20 to 15) to 20.0))
+        assertEquals(28.0, Tiefflug.bedarf(ort(20, 30), home, home, emptyList())!!, 0.0)
+        assertEquals("Heimpunkt gewandert, Weg jetzt frei", 8.0, Tiefflug.bedarf(ort(20, 30), ort(35, 30), home, emptyList())!!, 0.0)
+        assertNull(Tiefflug.bedarf(LatLon(11.0, 20.0), home, home, emptyList()))
+    }
+
+    @Test fun returnHeightIsNeverRaisedAboveThirty() {
+        assertEquals(Tiefflug.Heimweg.Frei, Tiefflug.heimweg(24.0, 24))
+        assertEquals(Tiefflug.Heimweg.Anheben(25), Tiefflug.heimweg(24.1, 24))
+        assertEquals(Tiefflug.Heimweg.Anheben(30), Tiefflug.heimweg(30.0, 24))
+        assertEquals(Tiefflug.Heimweg.Versperrt(31), Tiefflug.heimweg(30.1, 24))
+        assertEquals("Datenloch ist nicht frei", Tiefflug.Heimweg.Versperrt(null), Tiefflug.heimweg(null, 30))
+    }
+
+    @Test fun theCheckedStripIsWiderThanTheHomeTolerance() {
+        assertTrue(Tiefflug.BREITE_M >= Obstacles.MARGIN_M + Tiefflug.HEIM_TOLERANZ_M)
+    }
+
+    @Test fun normalReturnHeightAfterALowFlight() {
+        lade()
+        assertEquals(30, Tiefflug.normalHoeheM(home, emptyList()))
+        assertEquals(84, Tiefflug.normalHoeheM(home, listOf(haus(2, 5, 76.0))))
+        assertEquals(120, Tiefflug.normalHoeheM(home, listOf(haus(2, 5, 200.0))))
+        assertEquals("ohne Höhendaten", 60, Tiefflug.normalHoeheM(LatLon(11.0, 20.0), emptyList())); assertEquals(60, Tiefflug.normalHoeheM(null, emptyList()))
+    }
 }

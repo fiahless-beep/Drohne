@@ -1,4 +1,6 @@
-"""ENTWURF, nicht geflogen: Vermessung und Film am Hafen Marvila (Tejo), nur über Wasser. Vor einem Flug: AAN-Genehmigung, Zone prüfen, braucht einen Build mit plan/Tiefflug.kt (sonst Transit 30 m und Heimflug 88 m).
+"""NICHT FLUGFERTIG (Prüfung 22.12.2026): Der gerade Heimweg vom Südende führt nur 17 bis 28 m vor der Kaikante entlang, dort stehen Kräne und Schiffe, die im
+Höhenmodell fehlen. Vor einem Flug: Höhen vor Ort messen, Sperrzone setzen oder Startplatz bzw. Südende ändern.
+ENTWURF, nicht geflogen: Vermessung und Film am Hafen Marvila (Tejo), nur über Wasser. Vor einem Flug: AAN-Genehmigung, Zone prüfen, braucht mindestens Build 188 mit plan/Tiefflug.kt (sonst Transit 30 m und Heimflug 88 m).
 Höhen gelten über dem Molendeck, das rund 3,5 m über dem Wasser liegt, bei Ebbe mehr: deshalb höchstens HMAX = 24 m, also unter 30 m über Wasser.
 Aufruf aus dem Repo-Ordner: python3 tools/plan_tejo_hafen.py (schreibt zwei JSON-Dateien in den aktuellen Ordner)."""
 import struct,math,json,numpy as np
@@ -28,6 +30,11 @@ def pack(name,desc,wps,speed):
       t=i/m;p=(a[0]+(c[0]-a[0])*t,a[1]+(c[1]-a[1])*t);worst=min(worst,ha+(hc-ha)*t-surf(p,20))
   ph=sum(w['photo'] for w in wps);hv=sum(w.get('hover',0) for w in wps)
   print(name,len(wps),'Punkte',ph,'Fotos',round(L),'m',round((L/speed+ph*6+hv+25)/60,1),'min; min Abstand Oberfl. 20 m Umkreis',round(worst,1),'max weg',round(max(dist(START,(w['lat'],w['lon'])) for w in wps)),'max h',max(w['h'] for w in wps))
+  o0=(START[0]-A[0])*ky*nn[0]+(START[1]-A[1])*kx*nn[1]
+  off=lambda p:(p[0]-A[0])*ky*nn[0]+(p[1]-A[1])*kx*nn[1]
+  along=lambda p:(p[0]-A[0])*ky*u[0]+(p[1]-A[1])*kx*u[1]
+  heim=min((off((w['lat']+(START[0]-w['lat'])*i/50,w['lon']+(START[1]-w['lon'])*i/50)),j) for j,w in enumerate(wps) for i in range(51) if along((w['lat']+(START[0]-w['lat'])*i/50,w['lon']+(START[1]-w['lon'])*i/50))>-60)
+  print('  Heimwege: kleinster Abstand zur Kaikante',round(heim[0]),'m ab Punkt',heim[1]+1,'(Startplatz selbst',round(o0),'m)','ACHTUNG, zu nah' if heim[0]<50 else '')
   json.dump(P,open(name.lower().replace(' ','-')+'.json','w'),ensure_ascii=False,indent=1);return P
 CAM=294
 # Vermessung

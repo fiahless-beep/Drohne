@@ -1,0 +1,75 @@
+package com.felixos.drohne
+
+import com.felixos.drohne.plan.LatLon
+import com.felixos.drohne.plan.Terrain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+/** Ablauf der Rückkehrhöhe rund um einen Tiefflug, mit erfundener Drohne: setzen, im Flug nachführen, Heimflug, zurücksetzen. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], manifest = Config.NONE, application = android.app.Application::class)
+class HeimhoeheTest {
+    private val lat0 = 10.0; private val lon0 = 20.0; private val d = 0.0001
+    private fun ort(r: Int, c: Int) = LatLon(lat0 - (r + 0.5) * d, lon0 + (c + 0.5) * d)
+    private fun lade(hoch: Map<Pair<Int, Int>, Double>) = Terrain.loadForTest(lat0, lon0, d, d,
+        Array(40) { DoubleArray(40) }, Array(40) { r -> DoubleArray(40) { c -> hoch[r to c] ?: 0.0 } })
+    private val home = ort(20, 5)
+    private val gesetzt = mutableListOf<Int>(); private var heimfluege = 0; private var sensoren = 0
+    private var bestaetigt = true; private var jetzt = uhrStand; private var lage = Heimhoehe.Lage(false, false, false, null, null)
+    private val warnungen = mutableListOf<String>()
+
+    private fun app() = RuntimeEnvironment.getApplication()
+    private companion object { var uhrStand = 1_000_000L }  // der Hüter ist ein Singleton, seine Uhr darf zwischen Tests nicht zurückspringen
+    @Before fun auf() {
+        app().getSharedPreferences("drohne", 0).edit().clear().commit(); Heimhoehe.init(app())
+        Heimhoehe.schreiben = { h, done -> gesetzt += h; done(bestaetigt) }
+        Heimhoehe.heimfliegen = { heimfluege++ }; Heimhoehe.sensorenAn = { sensoren++ }
+        Heimhoehe.zustand = { lage }; Heimhoehe.uhr = { jetzt }; Heimhoehe.simuliert = { false }; Heimhoehe.planLaeuft = { false }
+        Heimhoehe.hindernisse = { _, _, _ -> emptyList() }; Heimhoehe.log = {}; Heimhoehe.melden = { warnungen += it }
+    }
+    @After fun zu() { uhrStand = jetzt + 100_000L; Terrain.loadForTest(0.0, 0.0, 1e-9, 1e-9, arrayOf(DoubleArray(1)), arrayOf(DoubleArray(1))) }
+
+    private fun bei(p: LatLon, fliegt: Boolean = true, heim: LatLon = home) {
+        lage = Heimhoehe.Lage(true, fliegt, fliegt, p, heim)
+        jetzt += 1100; Heimhoehe.pruefen(lage)
+    }
+    private fun tiefSetzen(h: Int) { var ok = false; Heimhoehe.setzen(h, true, home) { ok = it }; assertTrue(ok) }
+
+    @Test fun raisesInFlightButNeverAboveThirty() {
+        lade(mapOf((20 to 15) to 20.0, (35 to 15) to 40.0)); tiefSetzen(24)
+        bei(ort(20, 10)); assertEquals("Weg frei", listOf(24), gesetzt)
+        bei(ort(20, 25)); assertEquals("28 m nötig", listOf(24, 28), gesetzt); assertEquals(28, Heimhoehe.tief)
+        bei(ort(35, 25), heim = ort(35, 5)); assertEquals("48 m nötig: nicht anheben", listOf(24, 28), gesetzt)
+        assertTrue(Heimhoehe.versperrt); assertEquals(1, sensoren); assertTrue(warnungen.last().contains("needs 48 m"))
+        bei(ort(35, 25), heim = ort(35, 5)); assertEquals("nur einmal warnen", 1, sensoren)
+        bei(ort(20, 10)); assertFalse(Heimhoehe.versperrt)
+    }
+
+    @Test fun returnHomeWaitsForTheHeightAndIsRefusedWhenBlocked() {
+        lade(mapOf((20 to 15) to 20.0, (35 to 15) to 40.0)); tiefSetzen(24)
+        lage = Heimhoehe.Lage(true, true, true, ort(20, 25), home)
+        bestaetigt = false; Heimhoehe.heim(); assertEquals("ohne Bestätigung kein Heimflug", 0, heimfluege)
+        bestaetigt = true; assertTrue(Heimhoehe.heim()); assertEquals(1, heimfluege); assertEquals(28, gesetzt.last())
+        bei(ort(35, 25), heim = ort(35, 5)); assertFalse(Heimhoehe.heim()); assertEquals("versperrt: schweben", 1, heimfluege)
+    }
+
+    @Test fun normalFlightsReturnAtOnce() { assertNull(Heimhoehe.tief); assertTrue(Heimhoehe.heim()); assertEquals(1, heimfluege); assertTrue(gesetzt.isEmpty()) }
+
+    @Test fun normalHeightComesBackAfterLandingEvenAfterAnAppRestart() {
+        lade(emptyMap()); tiefSetzen(24); Heimhoehe.init(app()); assertEquals("überlebt den Neustart", 24, Heimhoehe.tief)
+        repeat(20) { bei(home, fliegt = false) }; assertEquals("nicht vor 30 s am Boden", listOf(24), gesetzt)
+        bestaetigt = false; repeat(12) { bei(home, fliegt = false) }; assertEquals(24, Heimhoehe.tief)
+        bestaetigt = true; repeat(20) { bei(home, fliegt = false) }; assertEquals(30, gesetzt.last()); assertNull(Heimhoehe.tief)
+    }
+
+    @Test fun unconfirmedLowHeightStillCountsAsLow() { bestaetigt = false; Heimhoehe.setzen(24, true, home) {}; assertEquals(24, Heimhoehe.tief) }
+}

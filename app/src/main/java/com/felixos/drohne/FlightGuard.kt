@@ -45,6 +45,7 @@ object FlightGuard {
     fun init() {
         if (started) return
         started = true
+        DroneManager.addStateListener { s -> try { Heimhoehe.pruefen(Heimhoehe.lage(s)) } catch (t: Throwable) { DroneManager.log("Return height watch error: ${t.javaClass.simpleName} ${t.message}") } }
         DroneManager.addStateListener { s -> try { check(s) } catch (t: Throwable) { DroneManager.log("Flight guard error: ${t.javaClass.simpleName} ${t.message}") } }
     }
 
@@ -120,7 +121,7 @@ object FlightGuard {
             else "⚠ Battery $have %: returning home now (the way back needs $need % incl. reserve)."
         alert = text
         DroneManager.log(text)
-        if (balcony) MissionController.pause() else { MissionController.stop(); DroneManager.goHome() }
+        if (balcony) MissionController.pause() else { MissionController.stop(); if (!Heimhoehe.heim()) return }  // heim() meldet selbst, warum nicht
         onAlert?.invoke(text)
     }
 

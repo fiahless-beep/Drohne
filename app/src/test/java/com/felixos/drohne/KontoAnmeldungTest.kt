@@ -104,4 +104,13 @@ class KontoAnmeldungTest {
         k.weiter(); assertNull(k.fenster)
         waehle(k, 1); assertEquals("Adresse ist noch bekannt", 1, felder(k.fenster!!).size)
     }
+
+    @Test fun noWindowOverAFlyingDroneAndItComesBackAfterwards() {
+        var amBoden = true
+        val k = KontoAnmeldung(activity().get(), netz, { it() }, darf = { amBoden }) { _, m -> meldungen += m }
+        waehle(k, 0); felder(k.fenster!!)[0].setText("pilot@example.com"); amBoden = false; ja(k)
+        assertNull("Code verschickt, aber die Motoren laufen", k.fenster)
+        k.weiter(); assertNull(k.fenster)
+        amBoden = true; k.weiter(); ruhe(); assertTrue(texte(k.fenster!!).contains("We sent a code to pilot@example.com"))
+    }
 }

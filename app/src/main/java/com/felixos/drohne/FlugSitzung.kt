@@ -77,6 +77,7 @@ object FlugSitzung : Aktionen {
         app = context.applicationContext
         MissionController.onStateText = { text -> aufUi { controllerText = text; melden() } }
         FlightReport.init(app)
+        Heimhoehe.init(app)
         LiveLink.init(app)
         ObstacleGuard.init(app)
         FrameShots.init(app)
@@ -176,7 +177,7 @@ object FlugSitzung : Aktionen {
             keepOutConflicts = sperrzoneJetzt(home?.takeIf { it.latitude != 0.0 }?.let { LatLon(it.latitude, it.longitude) }), bypass = DroneManager.bypass,
             cameraFreeMb = if (s.connected) { FlightReport.refreshStorage(); FlightReport.activeFreeMb } else null,
             rthHeightM = MissionController.rthHeightM, transitHeightM = MissionController.TRANSIT_HEIGHT_M,
-            homeShiftMaxM = if (MissionController.tiefflug) com.felixos.drohne.plan.Obstacles.MARGIN_M else 30.0,
+            homeShiftMaxM = if (MissionController.tiefflug) com.felixos.drohne.plan.Tiefflug.HEIM_TOLERANZ_M else 30.0,
             terrainCovered = MissionController.terrainCovered, preparedHome = MissionController.preparedHome,
             nowMs = System.currentTimeMillis())
     }
@@ -244,7 +245,7 @@ object FlugSitzung : Aktionen {
     override fun stoppUndHeim() {
         FollowController.stop()
         MissionController.stop()
-        DroneManager.goHome()
+        Heimhoehe.heim()
     }
 
     override fun hauptaktionWaehlen(): Hauptaktion? {
@@ -311,11 +312,13 @@ object FlugSitzung : Aktionen {
         val loc = DroneManager.state.location
         val from = if (loc != null) Geo.bearing(p, LatLon(loc.latitude, loc.longitude)) else 0.0  // start at the ring point nearest to the drone
         return Missions.orbit(p, r, h, points = 8, startBearingDeg = from, targetHeightM = targetTop.coerceIn(-100.0, h - 5), name = "photo-circle")
-            .copy(startFromCurrent = true, hoverAtEnd = true, obstacles = mission?.obstacles ?: emptyList(), sperrzonen = mission?.sperrzonen ?: emptyList())
+            .copy(startFromCurrent = true, hoverAtEnd = true, obstacles = mission?.obstacles ?: emptyList(), sperrzonen = mission?.sperrzonen ?: emptyList(), transitHeightM = umwegTransit())
     }
+    /** Umwege aus einem Tiefflug heraus bleiben unten; der Umweg trägt es selbst, sonst gälte es auch für fremde Pläne. */
+    private fun umwegTransit(): Double? = if (MissionController.tiefflug) MissionController.transitM else null
 
     private fun lookDown(p: LatLon, h: Double): Mission = Mission(name = "look-closer", speedMs = 4.0, target = p, startFromCurrent = true, hoverAtEnd = true,
-        obstacles = mission?.obstacles ?: emptyList(), sperrzonen = mission?.sperrzonen ?: emptyList(), waypoints = listOf(
+        obstacles = mission?.obstacles ?: emptyList(), sperrzonen = mission?.sperrzonen ?: emptyList(), transitHeightM = umwegTransit(), waypoints = listOf(
             Waypoint(p, h, gimbalPitchDeg = -90.0, takePhoto = true, hoverSec = 6),
             Waypoint(Geo.offset(p, 2.0, 0.0), h, gimbalPitchDeg = -90.0, takePhoto = false)))
 
@@ -585,7 +588,7 @@ object FlugSitzung : Aktionen {
         val h = s.home?.takeIf { it.latitude != null && it.latitude != 0.0 } ?: return
         val home = LatLon(h.latitude, h.longitude)
         val ph = MissionController.preparedHome
-        if (ph != null && Geo.distance(home, ph) <= 30) return
+        if (ph != null && Geo.distance(home, ph) <= (if (MissionController.tiefflug) com.felixos.drohne.plan.Tiefflug.HEIM_TOLERANZ_M else 30.0)) return
         if (heimVersuch?.let { Geo.distance(it, home) < 2 } == true) return
         heimVersuch = home
         DroneManager.log("Neuer Startpunkt: Plan „${m.name}“ wird von selbst neu vorbereitet und hochgeladen")
@@ -685,7 +688,7 @@ object FlugSitzung : Aktionen {
         planBeschreibung = beschreibung
         val problems = listOf(MissionController.conflicts.size to "Building guard", MissionController.terrainConflicts.size to "Surface guard").filter { it.first > 0 }
         val guardNote = if (problems.isEmpty()) "Guards: route clear." else problems.joinToString(", ") { "${it.second}: ${it.first} conflict(s)" } + ", see the check list."
-        setPlanCard("Plan “${m.name}” – uploading …", text + "\n\n" + guardNote)
+        setPlanCard("Plan “${m.name}” – uploading …", text + "\n\n" + guardNote + "\nWay out and back at ${MissionController.transitM.toInt()} m, return to home at ${MissionController.rthHeightM.toInt()} m." + if (MissionController.tiefflug) " Cranes and ships are not in the height data." else "")
         DroneManager.log("Plan übernommen, lade auf die Drohne …")
         // Felix 8.11.: nach „Plan holen“ gleich die 3D-Vorschau zeigen (nicht im Flug).
         anzeige?.planUebernommen(vorschau = !DroneManager.state.flying)

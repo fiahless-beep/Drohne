@@ -377,6 +377,11 @@ object DroneManager {
         val s = state
         com.felixos.drohne.plan.Takeoff.problem(s.connected, s.flying, s.motorsOn, s.satellites, s.home?.latitude?.let { it != 0.0 } == true, s.batteryPercent, s.windWarning)
             ?.let { log("Abheben abgelehnt: $it"); return }
+        // Nach einem Tiefflug steht noch dessen niedrige Rückkehrhöhe auf der Drohne: erst zurücksetzen, dann abheben.
+        if (Heimhoehe.tief != null) { Heimhoehe.zuruecksetzen { ok -> if (ok) abhebenJetzt() else log("Abheben abgelehnt: die normale Rückkehrhöhe ließ sich nicht setzen") }; return }
+        abhebenJetzt()
+    }
+    private fun abhebenJetzt() {
         safe("Abheben") {
             log("Abheben per Knopf: Motoren an, steigt auf etwa 1,2 m und schwebt")
             KeyManager.getInstance().performAction(
@@ -436,13 +441,25 @@ object DroneManager {
     }
 
     /** Rückkehrhöhe (m) setzen, damit der Heimflug nicht unnötig hoch steigt. */
-    fun setGoHomeHeight(h: Int) { if (Simulator.active) { log("Simulation: Rückkehrhöhe $h m"); return }; setGoHomeHeightReal(h) }
-    private fun setGoHomeHeightReal(h: Int) = safe("Rückkehrhöhe") {
-        KeyManager.getInstance().setValue(KeyTools.createKey(FlightControllerKey.KeyGoHomeHeight), h,
-            object : dji.v5.common.callback.CommonCallbacks.CompletionCallback {
-                override fun onSuccess() { log("Rückkehrhöhe: $h m") }
-                override fun onFailure(error: IDJIError) { log("Rückkehrhöhe $h m fehlgeschlagen: ${error.description()}") }
-            })
+    fun setGoHomeHeight(h: Int, done: (Boolean) -> Unit) { if (Simulator.active) { log("Simulation: Rückkehrhöhe $h m"); done(true); return }; setGoHomeHeightReal(h, done) }
+    /** Schreiben und zurücklesen; [done] genau einmal, auf dem UI-Thread. Ohne Antwort nach 4 s gilt es als gescheitert. */
+    private fun setGoHomeHeightReal(h: Int, done: (Boolean) -> Unit) {
+        var fertig = false
+        fun ende(ok: Boolean, text: String) { main.post { if (!fertig) { fertig = true; log(text); done(ok) } } }
+        main.postDelayed({ ende(false, "Rückkehrhöhe $h m: keine Bestätigung der Drohne") }, 4000)
+        try {
+            val key = KeyTools.createKey(FlightControllerKey.KeyGoHomeHeight)
+            KeyManager.getInstance().setValue(key, h,
+                object : dji.v5.common.callback.CommonCallbacks.CompletionCallback {
+                    override fun onSuccess() {
+                        KeyManager.getInstance().getValue(key, object : dji.v5.common.callback.CommonCallbacks.CompletionCallbackWithParam<Int> {
+                            override fun onSuccess(v: Int?) { if (v == h) ende(true, "Rückkehrhöhe: $h m, zurückgelesen") else ende(false, "Rückkehrhöhe: $h m geschrieben, die Drohne meldet aber $v m") }
+                            override fun onFailure(error: IDJIError) { ende(false, "Rückkehrhöhe $h m geschrieben, Zurücklesen fehlgeschlagen: ${error.description()}") }
+                        })
+                    }
+                    override fun onFailure(error: IDJIError) { ende(false, "Rückkehrhöhe $h m fehlgeschlagen: ${error.description()}") }
+                })
+        } catch (t: Throwable) { ende(false, "Rückkehrhöhe $h m: ${t.javaClass.simpleName} ${t.message}") }
     }
 
     /** DJI-Höhenlimit (Max Altitude) von Hand setzen (Felix 9.11.: Mehr … → Höhenlimit; stand in DJI Fly auf 15 m). */
