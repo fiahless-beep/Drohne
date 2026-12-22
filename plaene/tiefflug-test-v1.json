@@ -1,12 +1,12 @@
 {
  "name": "Tiefflug Test V1",
- "beschreibung": "Testflug für den niedrigen Heimflug: auf 24 m, 75 m nach Osten, dort 40 s schweben. In dieser Zeit STOP drücken: Die Drohne muss auf 24 m heimfliegen und landen. Ohne STOP fliegt sie den Plan zu Ende und kommt von selbst zurück. Nur bei Tageslicht, nicht über Menschen.",
+ "beschreibung": "Testflug für den niedrigen Heimflug: auf 24 m, 75 m nach Osten, dort auf 17 m sinken und 40 s schweben. In dieser Zeit STOP drücken: Die Drohne muss auf 24 m steigen, nicht höher, und auf dieser Höhe heimfliegen. Ohne STOP kommt sie von selbst zurück. Nur bei Tageslicht, nicht über Menschen. Der Fahnenmast steht südlich vom Start.",
  "speed": 2,
  "rcLost": "continue",
  "transitHoehe": 24,
  "hinderniserkennung": "aus",
  "start": {
-  "lat": 38.731108,
+  "lat": 38.731243,
   "lon": -9.155012
  },
  "hindernisse": [
@@ -111,7 +111,7 @@
  ],
  "waypoints": [
   {
-   "lat": 38.731108,
+   "lat": 38.731243,
    "lon": -9.154724,
    "h": 24,
    "yaw": 90,
@@ -120,16 +120,16 @@
    "hover": 5
   },
   {
-   "lat": 38.731108,
+   "lat": 38.731243,
    "lon": -9.154148,
-   "h": 24,
+   "h": 17,
    "yaw": 90,
    "pitch": -30,
    "photo": true,
    "hover": 40
   },
   {
-   "lat": 38.731108,
+   "lat": 38.731243,
    "lon": -9.154724,
    "h": 24,
    "yaw": 90,
