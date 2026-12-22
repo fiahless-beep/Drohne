@@ -43,6 +43,8 @@ object Heimhoehe {
     /** Höhe schreiben und bestätigen lassen; streng = nur mit zurückgelesenem Wert. */
     internal var schreiben: (Int, Boolean, (Boolean) -> Unit) -> Unit = { h, streng, done -> DroneManager.setGoHomeHeight(h, streng, done) }
     internal var lesen: ((Int?) -> Unit) -> Unit = { DroneManager.readGoHomeHeight(it) }
+    /** Feste Rückkehrhöhe („Preset“) auf der Drohne einstellen; true = von der Drohne bestätigt. */
+    internal var festStellen: ((Boolean) -> Unit) -> Unit = { DroneManager.festeRueckkehrhoehe(it) }
     internal var heimfliegen: () -> Unit = { DroneManager.goHome() }
     internal var sensoren: (Boolean, String) -> Unit = { an, warum -> DroneManager.setObstacleAvoidance(an, warum) }
     internal var zustand: () -> Lage = { lage(DroneManager.state) }
@@ -67,7 +69,7 @@ object Heimhoehe {
         val p = c.getSharedPreferences("drohne", Context.MODE_PRIVATE); prefs = p
         tief = p.getInt("heimhoehe_tief", 0).takeIf { it > 0 }
         unten = p.getInt("heimhoehe_unten", tief ?: 0); oben = p.getInt("heimhoehe_oben", tief ?: 0); vorher = p.getInt("heimhoehe_vorher", 0)
-        abflug = null; laeuft = false; wartet = null; versperrt = false; versperrtInFolge = 0; amBodenSeit = 0L; letzterFehler = 0L
+        abflug = null; laeuft = false; wartet = null; versperrt = false; versperrtInFolge = 0; amBodenSeit = 0L; letzterFehler = 0L; fest = false; festVersucht = false
     }
     private fun merken(h: Int?, u: Int, o: Int) {
         tief = h; unten = u; oben = o
@@ -83,6 +85,18 @@ object Heimhoehe {
 
     private class Auftrag(val h: Int, val niedrig: Boolean, val startpunkt: LatLon?, val gilt: () -> Boolean, val done: (Boolean) -> Unit)
     private var laeuft = false
+    /** In „Optimal“ wählt DJI die Rückkehrhöhe selbst (Handbuch S. 53 f.), dann hilft die beste Höhe nichts. Gilt je Verbindung. */
+    private var fest = false
+    private var festVersucht = false
+    private fun festDann(weiter: () -> Unit) {
+        if (fest || (festVersucht && zustand().flying)) return weiter()
+        festVersucht = true
+        festStellen { ok ->
+            fest = ok
+            if (!ok) melden("⚠ The drone did not confirm a fixed return height. In DJI Fly set Safety, RTH to Preset, or it may choose its own height.")
+            weiter()
+        }
+    }
     private var wartet: Auftrag? = null
 
     /** Rückkehrhöhe schreiben; [done] genau einmal, auf dem UI-Thread. Ein neuerer Auftrag verdrängt einen
@@ -114,7 +128,7 @@ object Heimhoehe {
             if (a.startpunkt != null) abflug = a.startpunkt
             schreiben(a.h, true) { ok -> if (ok) merken(a.h, a.h, a.h) else letzterFehler = uhr(); fertig(a, ok) }
         }
-        if (tief == null) lesen { v -> vorher = v ?: 0; los() } else los()
+        festDann { if (tief == null) lesen { v -> vorher = v ?: 0; los() } else los() }
     }
 
     // ---------------------------------------------------------------- Heimweg
@@ -146,6 +160,7 @@ object Heimhoehe {
 
     /** Bei jeder Meldung der Drohne aufgerufen, rechnet höchstens einmal je Sekunde. */
     fun pruefen(s: Lage) {
+        if (!s.connected) { fest = false; festVersucht = false }
         val h = tief ?: return
         if (simuliert()) return
         val now = uhr()

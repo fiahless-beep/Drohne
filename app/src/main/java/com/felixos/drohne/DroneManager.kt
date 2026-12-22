@@ -471,6 +471,26 @@ object DroneManager {
             })
         } catch (_: Throwable) { ende(null) }
     }
+    /** Rückkehrweg auf feste Höhe („Preset“ in DJI Fly) stellen und zurücklesen; [done] genau einmal, auf dem UI-Thread, nach höchstens 2 s. */
+    fun festeRueckkehrhoehe(done: (Boolean) -> Unit) {
+        if (Simulator.active) return done(true)
+        val fix = dji.sdk.keyvalue.value.flightcontroller.GoHomePathMode.HEIGHT_FIXED
+        var fertig = false
+        fun ende(ok: Boolean, text: String) { main.post { if (!fertig) { fertig = true; log(text); done(ok) } } }
+        main.postDelayed({ ende(false, "Rückkehrweg: keine Antwort der Drohne") }, 2000)
+        try {
+            val key = KeyTools.createKey(FlightControllerKey.KeyGoHomePathMode)
+            KeyManager.getInstance().setValue(key, fix, object : dji.v5.common.callback.CommonCallbacks.CompletionCallback {
+                override fun onSuccess() { try {
+                    KeyManager.getInstance().getValue(key, object : dji.v5.common.callback.CommonCallbacks.CompletionCallbackWithParam<dji.sdk.keyvalue.value.flightcontroller.GoHomePathMode> {
+                        override fun onSuccess(v: dji.sdk.keyvalue.value.flightcontroller.GoHomePathMode?) { ende(v == fix, "Rückkehrweg: feste Höhe gesetzt, die Drohne meldet $v") }
+                        override fun onFailure(error: IDJIError) { ende(false, "Rückkehrweg gesetzt, Zurücklesen fehlgeschlagen: ${error.description()}") }
+                    })
+                } catch (t: Throwable) { ende(false, "Rückkehrweg: ${t.message}") } }
+                override fun onFailure(error: IDJIError) { ende(false, "Rückkehrweg: feste Höhe nicht gesetzt: ${error.description()}") }
+            })
+        } catch (t: Throwable) { ende(false, "Rückkehrweg: ${t.javaClass.simpleName} ${t.message}") }
+    }
     /**
      * Schreiben und zurücklesen; [done] genau einmal, auf dem UI-Thread, nach höchstens 4 s. Nicht [streng] (normale Flüge) reicht,
      * dass die Drohne das Schreiben bestätigt; das hat sie in allen Flügen bis 12/2026 getan, das Zurücklesen ist neu.

@@ -37,11 +37,12 @@ class HeimhoeheTest {
         app().getSharedPreferences("drohne", 0).edit().clear().commit(); Heimhoehe.init(app())
         Heimhoehe.schreiben = { h, _, done -> gesetzt += h; if (spaet) offen += done else done(bestaetigt) }
         Heimhoehe.lesen = { it(gelesen) }
-        Heimhoehe.heimfliegen = { heimfluege++ }; Heimhoehe.sensoren = { an, _ -> if (an) sensoren++ else sensorenAus++ }
+        Heimhoehe.festStellen = { festGefragt++; it(festOk) }; Heimhoehe.heimfliegen = { heimfluege++ }; Heimhoehe.sensoren = { an, _ -> if (an) sensoren++ else sensorenAus++ }
         Heimhoehe.zustand = { lage }; Heimhoehe.uhr = { jetzt }; Heimhoehe.simuliert = { false }; Heimhoehe.planLaeuft = { false }; Heimhoehe.planOhneSensoren = { ohneSensoren }
         Heimhoehe.befehl = { befehl }; Heimhoehe.neuerBefehl = { ++befehl }
         Heimhoehe.hindernisse = { _, _, _ -> emptyList() }; Heimhoehe.log = {}; Heimhoehe.melden = { warnungen += it }
     }
+    private var festGefragt = 0; private var festOk = true
     private var sensorenAus = 0; private var ohneSensoren = false
     @After fun zu() { uhrStand = jetzt + 100_000L; Terrain.loadForTest(0.0, 0.0, 1e-9, 1e-9, arrayOf(DoubleArray(1)), arrayOf(DoubleArray(1))) }
 
@@ -121,6 +122,13 @@ class HeimhoeheTest {
         lade(mapOf((35 to 15) to 40.0)); tiefSetzen(24); Heimhoehe.heimflugVerweigert = false
         lage = Heimhoehe.Lage(true, true, true, ort(35, 25), ort(35, 5)); Heimhoehe.heim(); assertTrue(Heimhoehe.heimflugVerweigert)
         lage = Heimhoehe.Lage(true, true, true, ort(20, 25), home); Heimhoehe.heim(); assertFalse(Heimhoehe.heimflugVerweigert); assertEquals(1, heimfluege)
+    }
+
+    @Test fun aLowFlightAsksForAFixedReturnHeightAndWarnsWithoutIt() {
+        lade(emptyMap()); festOk = false; lage = Heimhoehe.Lage(true, false, false, home, home); tiefSetzen(24)
+        assertEquals(1, festGefragt); assertEquals(1, warnungen.size); assertEquals(listOf(24), gesetzt)
+        festOk = true; tiefSetzen(24); tiefSetzen(24); assertEquals("einmal bestätigt reicht je Verbindung", 2, festGefragt)
+        Heimhoehe.setzen(60, false, null) {}; assertEquals("normale Flüge fragen nicht", 2, festGefragt)
     }
 
     @Test fun aCancelledStartWritesNothing() {
