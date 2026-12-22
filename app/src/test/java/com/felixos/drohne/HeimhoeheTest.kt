@@ -125,10 +125,12 @@ class HeimhoeheTest {
     }
 
     @Test fun aLowFlightAsksForAFixedReturnHeightAndWarnsWithoutIt() {
-        lade(emptyMap()); festOk = false; lage = Heimhoehe.Lage(true, false, false, home, home); tiefSetzen(24)
-        assertEquals(1, festGefragt); assertEquals(1, warnungen.size); assertEquals(listOf(24), gesetzt)
-        festOk = true; tiefSetzen(24); tiefSetzen(24); assertEquals("einmal bestätigt reicht je Verbindung", 2, festGefragt)
-        Heimhoehe.setzen(60, false, null) {}; assertEquals("normale Flüge fragen nicht", 2, festGefragt)
+        lade(emptyMap()); festOk = false; lage = Heimhoehe.Lage(true, false, false, home, home)
+        var ok: Boolean? = null; Heimhoehe.setzen(24, true, home) { ok = it }; assertEquals(false, ok)
+        assertEquals(1, festGefragt); assertEquals(1, warnungen.size); assertTrue("erster Start wird aufgehalten", gesetzt.isEmpty()); assertNull(Heimhoehe.tief)
+        tiefSetzen(24); assertEquals("zweiter Druck gilt", listOf(24), gesetzt)
+        festOk = true; tiefSetzen(24); tiefSetzen(24); assertEquals("einmal bestätigt reicht je Verbindung", 3, festGefragt)
+        Heimhoehe.setzen(60, false, null) {}; assertEquals("normale Flüge fragen nicht", 3, festGefragt)
     }
 
     @Test fun aCancelledStartWritesNothing() {

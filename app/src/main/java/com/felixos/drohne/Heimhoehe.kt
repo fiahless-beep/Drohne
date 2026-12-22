@@ -69,7 +69,7 @@ object Heimhoehe {
         val p = c.getSharedPreferences("drohne", Context.MODE_PRIVATE); prefs = p
         tief = p.getInt("heimhoehe_tief", 0).takeIf { it > 0 }
         unten = p.getInt("heimhoehe_unten", tief ?: 0); oben = p.getInt("heimhoehe_oben", tief ?: 0); vorher = p.getInt("heimhoehe_vorher", 0)
-        abflug = null; laeuft = false; wartet = null; versperrt = false; versperrtInFolge = 0; amBodenSeit = 0L; letzterFehler = 0L; fest = false; festVersucht = false
+        abflug = null; laeuft = false; wartet = null; versperrt = false; versperrtInFolge = 0; amBodenSeit = 0L; letzterFehler = 0L; fest = false; festVersucht = false; festGewarnt = false
     }
     private fun merken(h: Int?, u: Int, o: Int) {
         tief = h; unten = u; oben = o
@@ -88,13 +88,18 @@ object Heimhoehe {
     /** In „Optimal“ wählt DJI die Rückkehrhöhe selbst (Handbuch S. 53 f.), dann hilft die beste Höhe nichts. Gilt je Verbindung. */
     private var fest = false
     private var festVersucht = false
-    private fun festDann(weiter: () -> Unit) {
+    /** Am Boden hält eine fehlende Bestätigung den ersten Start auf; der zweite Druck auf Start gilt als „in DJI Fly selbst geprüft“. */
+    private var festGewarnt = false
+    private fun festDann(nein: () -> Unit, weiter: () -> Unit) {
         if (fest || (festVersucht && zustand().flying)) return weiter()
         festVersucht = true
         festStellen { ok ->
             fest = ok
-            if (!ok) melden("⚠ The drone did not confirm a fixed return height. In DJI Fly set Safety, RTH to Preset, or it may choose its own height.")
-            weiter()
+            if (ok) return@festStellen weiter()
+            val halt = !festGewarnt && !zustand().flying
+            festGewarnt = true
+            melden("⚠ The drone did not confirm a fixed return height, it may choose its own. In DJI Fly set Safety, RTH to Preset." + if (halt) " Then press Start again." else "")
+            if (halt) nein() else weiter()
         }
     }
     private var wartet: Auftrag? = null
@@ -128,7 +133,7 @@ object Heimhoehe {
             if (a.startpunkt != null) abflug = a.startpunkt
             schreiben(a.h, true) { ok -> if (ok) merken(a.h, a.h, a.h) else letzterFehler = uhr(); fertig(a, ok) }
         }
-        festDann { if (tief == null) lesen { v -> vorher = v ?: 0; los() } else los() }
+        festDann(nein = { fertig(a, false) }) { if (tief == null) lesen { v -> vorher = v ?: 0; los() } else los() }
     }
 
     // ---------------------------------------------------------------- Heimweg
@@ -160,7 +165,7 @@ object Heimhoehe {
 
     /** Bei jeder Meldung der Drohne aufgerufen, rechnet höchstens einmal je Sekunde. */
     fun pruefen(s: Lage) {
-        if (!s.connected) { fest = false; festVersucht = false }
+        if (!s.connected) { fest = false; festVersucht = false }  // festGewarnt bleibt: der Abstecher zu DJI Fly trennt die Verbindung
         val h = tief ?: return
         if (simuliert()) return
         val now = uhr()
